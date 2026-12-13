@@ -1,3 +1,4 @@
+import {orbitalLife,beltRadius} from './orbitalLife';
 import { borealIndices, atmosphere, galaxySky, markHome, solarGlow } from "./galaxySky";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
@@ -626,8 +627,9 @@ function ExplorationMode({renderer,planets,playerIdx,gSeed,startIndex,onClose}){
       planetMeshes.push({mesh,planet:p,pos:new T.Vector3(x,y,z),size});
     });
 
+    const life=orbitalLife(scene,sky.atlas,planetMeshes);
     // Frame the sunlit limb of home for every orbital orientation.
-    const focus=index=>{
+    const focus=(index,mode)=>{
       const chosen=planetMeshes[index];
       const myPlanetPos=chosen.pos;
       const control=ctrlRef.current;
@@ -642,6 +644,16 @@ function ExplorationMode({renderer,planets,playerIdx,gSeed,startIndex,onClose}){
       cam.position.copy(myPlanetPos).addScaledVector(offset,distance);
       const right=up.clone().cross(offset).normalize();
       cam.lookAt(myPlanetPos.clone().addScaledVector(right,cam.aspect<1?0:distance*.17));
+      if(mode==='eclipse')life.eclipse(chosen,cam);
+      if(mode==='belt'){
+        cam.position.set(beltRadius,0,0);
+        cam.lookAt(beltRadius-2,0,36);
+      }
+      if(mode==='night'){
+        offset.copy(radial).addScaledVector(right,.58).normalize();
+        cam.position.copy(myPlanetPos).addScaledVector(offset,cam.aspect<1?distance:chosen.size*2.45);
+        cam.lookAt(myPlanetPos);
+      }
       // Initialize yaw/pitch from camera orientation
       const dir=new T.Vector3();cam.getWorldDirection(dir);
       ctrlRef.current.yaw=Math.atan2(-dir.x,-dir.z);
@@ -705,6 +717,7 @@ function ExplorationMode({renderer,planets,playerIdx,gSeed,startIndex,onClose}){
         mesh.rotation.y=mesh.userData.angle+now*.000022;
       }
 
+      life.update(cam,c.velocity,dt);
       // ── Recycle dust around camera so it always feels populated ──
       // When particles drift out of bubble, respawn them in shell around camera
       const dustPos=dust.geometry.attributes.position.array;
@@ -744,6 +757,9 @@ function ExplorationMode({renderer,planets,playerIdx,gSeed,startIndex,onClose}){
 
       renderer.render(scene,cam);
       af=requestAnimationFrame(animate);
+    };
+    stateRef.current.visit=(index,mode)=>{
+      focus(index,mode);hudT=1;lastT=performance.now();
     };
     stateRef.current.start=index=>{
       div.appendChild(renderer.domElement);
@@ -841,6 +857,11 @@ function ExplorationMode({renderer,planets,playerIdx,gSeed,startIndex,onClose}){
         </div>
       </div>
 
+      <nav className="destinations" aria-label="Destinations en vol">
+        <button onClick={()=>stateRef.current.visit(nightWorld,'night')}>Côté nuit</button>
+        <button onClick={()=>stateRef.current.visit(rare[0],'eclipse')}>Éclipse</button>
+        <button onClick={()=>stateRef.current.visit(0,'belt')}>Astéroïdes</button>
+      </nav>
       {/* Crosshair */}
       <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",pointerEvents:"none",zIndex:4}}>
         <div style={{width:24,height:24,border:"1px solid rgba(150,200,255,0.4)",borderRadius:"50%",position:"relative"}}>
@@ -945,6 +966,7 @@ function JoyStickIndicator(){
 const gSeed=12345000;
 const planets=Array.from({length:150},(_,i)=>i<50?mkP(gSeed,i):mkP(gSeed,i-50,{isWild:true}));
 const rare=borealIndices(planets,gSeed);
+const nightWorld=planets.findIndex(p=>!p.isWild&&p.type==='Forestière'&&p.moons>0);
 const ocean=planets.findIndex(p=>p.type==='Océanique'&&!p.isWild);
 const buttonStyle={border:'1px solid #6797ac77',borderRadius:12,padding:'11px clamp(6px,1.3vw,12px)',background:'#061020ed',color:'#d2edff',font:'13px system-ui',cursor:'pointer'};
 export default function App(){
@@ -965,6 +987,12 @@ export default function App(){
   },[]);
   const props={planets,gSeed,playerIdx:0,renderer};
   return <main style={{position:'fixed',inset:0,background:'#040818',color:'#e4f6ff',font:'14px system-ui',touchAction:'none'}}>
+    <style>{`
+      .destinations{position:absolute;display:flex;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);gap:4px;z-index:6}
+      .destinations button{white-space:nowrap;cursor:pointer;color:#c9e6fa;background:#07101fdb;border:1px solid #749ccc50;padding:10px 12px;border-radius:20px;font:12px system-ui}
+      .destinations button:active{background:#324769}
+      @media(max-width:640px){.destinations{top:calc(65px + env(safe-area-inset-top,0px))}}
+    `}</style>
     {!renderer?<div style={{padding:32}}>{error?'La 3D nécessite WebGL. Essaie dans Safari ou Chrome avec l’accélération graphique activée.':'Chargement de la galaxie…'}</div>:
     <>
       {visited&&<div hidden={flight===null}><ExplorationMode {...props} startIndex={flight} onClose={()=>setFlight(null)}/></div>}

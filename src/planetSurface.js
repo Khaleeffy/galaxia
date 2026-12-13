@@ -31,6 +31,8 @@ uniform vec3 lowland,highland,air;
 uniform sampler2D atlas;
 uniform float water,clock,kind,cloudiness,quality,civilized;
 uniform vec2 seed;
+uniform int moonCount;
+uniform vec4 moons[4];
 float field(vec2 p){return texture2D(atlas,p+seed).r-.5;}
 // Continuous Cartesian sampling keeps the poles and date line seamless.
 float rock(vec3 p){
@@ -40,7 +42,18 @@ void main(){
   vec3 p=normalize(sphere);
   vec3 N=normalize(worldNormal), V=normalize(viewDir), L=normalize(sun);
   float daylight=dot(N,L);
-  float light=pow(max(0.,daylight),.62);
+  float shadow=1.;
+  for(int i=0;i<4;i++){
+    if(i>=moonCount)break;
+    vec3 ray=moons[i].xyz-N;
+    float depth=dot(ray,L);
+    if(depth>0.){
+      float separation=length(ray-L*depth);
+      float penumbra=depth*clamp(18./length(sun),.008,.24);
+      shadow*=mix(.12,1.,smoothstep(moons[i].w-penumbra,moons[i].w+penumbra,separation));
+    }
+  }
+  float light=pow(max(0.,daylight),.62)*shadow;
   float rim=1.-clamp(dot(N,V),0.,1.);
   float latitude=abs(p.y);
   float broad=rock(p*.68);
@@ -52,6 +65,7 @@ void main(){
   vec3 color=mix(lowland,highland,tone);
   vec3 glow=vec3(0.);
   float glint=0.;
+  float settlement=kind>3.5?0.:1.;
   if(kind>3.5){
     float storm=field(vec2(p.x*.65+p.z*.29,p.y*3.5));
     float bands=p.y+.034*storm+.027*ridge;
@@ -74,11 +88,17 @@ void main(){
     color=mix(ocean,color,land);
     color=mix(color,vec3(.82,.93,.97)*(.9+.28*detail),ice);
     glint=pow(max(dot(reflect(-L,N),V),0.),65.)*(1.-land)*(1.-ice);
-    if(civilized>.5 && quality>.5){
-      float towns=smoothstep(.12,.27,field(p.xy*93.+p.z*62.));
-      glow+=vec3(1.,.58,.22)*land*exp(-abs(coast)*16.)*towns*
-        smoothstep(.01,.24,ridge)*(1.-smoothstep(-.25,.04,daylight));
-    }
+    settlement=land*(1.-ice)*(.49+.51*exp(-abs(coast)*10.));
+  }
+  // Patchy amber conurbations, with fine connecting ridges.
+  if(civilized>.5 && quality>.5 && daylight<.1 && settlement>0.){
+    vec2 grid=p.xy+p.z*vec2(.45,-.58);
+    float region=smoothstep(-.08,.21,field(grid*2.7+.24*ridge));
+    float district=field(grid*14.+broad*.35);
+    float road=exp(-abs(district)*50.);
+    float lights=smoothstep(-.035,.13,field(grid*54.+.24*detail));
+    float network=region*(.41*road+lights*(.24+smoothstep(.06,.22,district)));
+    glow+=vec3(1.,.66,.25)*network*settlement*2.6*(1.-smoothstep(-.38,.05,daylight));
   }
   float clouds=0.;
   if(quality>.5 && kind<3.5){
@@ -93,7 +113,7 @@ void main(){
     color=mix(color,vec3(.98,.985,1.),clouds);
   }
   vec3 lit=color*(vec3(.049,.063,.109)+light*vec3(1.13,1.08,1.01));
-  lit+=glow*(1.-clouds)+glint*vec3(.67,.62,.48)*(.71+.51*detail)*(1.-clouds);
+  lit+=glow*(1.-clouds)+glint*shadow*vec3(.67,.62,.48)*(.71+.51*detail)*(1.-clouds);
   lit+=air*(.06*light+.83*pow(rim,3.8)*(.19+.81*smoothstep(-.48,.5,daylight)));
   lit+=vec3(.009,.015,.029);
   gl_FragColor=vec4(lit,1.);
@@ -103,6 +123,7 @@ export function planetMesh(planet,size,atlas){
   const [a,b,c,kind]=biomes[planet.type]||biomes.Tellurique;
   const uniform=value=>({value});
   const material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{
+    moonCount:uniform(0),moons:uniform(Array.from({length:4},()=>new T.Vector4())),
     atlas:uniform(atlas),clock,quality:uniform(0),kind:uniform(kind),
     seed:uniform(new T.Vector2((planet.seed%727)/727,(planet.seed%857)/857)),
     lowland:uniform(new T.Color(a)),highland:uniform(new T.Color(b)),air:uniform(new T.Color(c)),
