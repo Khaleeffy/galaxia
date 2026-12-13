@@ -1,31 +1,8 @@
 import { borealIndices, atmosphere, galaxySky, markHome, solarGlow } from "./galaxySky";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
-window.THREE=THREE;
+import {planetMesh,updateDetail} from './planetSurface';
 function rng(seed){let s=(seed|0)>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
-function noise2d(seed){
-  const r=rng(seed),p=Array.from({length:256},(_,i)=>i);
-  for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[p[i],p[j]]=[p[j],p[i]];}
-  const P=[...p,...p],G=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
-  const f=t=>t*t*t*(t*(t*6-15)+10),lp=(a,b,t)=>a+(b-a)*t,dt=([a,b],x,y)=>a*x+b*y;
-  return(x,y)=>{const X=Math.floor(x)&255,Y=Math.floor(y)&255,xf=x-Math.floor(x),yf=y-Math.floor(y),u=f(xf),v=f(yf);return lp(lp(dt(G[P[P[X]+Y]&7],xf,yf),dt(G[P[P[X+1]+Y]&7],xf-1,yf),u),lp(dt(G[P[P[X]+Y+1]&7],xf,yf-1),dt(G[P[P[X+1]+Y+1]&7],xf-1,yf-1),u),v);};
-}
-const fbm=(n,x,y,o=6,lac=2.1,gain=0.5)=>{let v=0,a=0.5,f=1,m=0;for(let i=0;i<o;i++){v+=n(x*f,y*f)*a;m+=a;a*=gain;f*=lac;}return v/m;};
-// Cylindrical/seamless fbm: wraps naturally around theta (longitude in radians)
-// Single noise sample on (cos(theta), sin(theta)) projected points -> naturally periodic
-// Latitude variation is encoded by stretching/offsetting the sample point
-function cylFbm(nn,freq,latVal,oct,lac,gain,theta,phaseX,phaseY){
-  const k=freq/(2*Math.PI);
-  // Project longitude to a 2D circular path, modulated by latitude
-  // latVal is in [0, 2], so we offset along both axes using lat
-  const px=(phaseX||0);
-  const py=(phaseY||0);
-  // Radius grows with frequency so higher-freq details get more variation
-  const cx=Math.cos(theta)*k+px;
-  const cy=Math.sin(theta)*k+py;
-  // Use latVal as a secondary offset (linear in y direction for each axis)
-  return fbm(nn,cx+latVal*freq*0.3,cy+latVal*freq*0.3,oct||4,lac||2,gain||0.5);
-}
 const TYPES=["Tellurique","Gazeuse","Glaciale","Désertique","Océanique","Volcanique","Forestière"];
 const ATMOS=["Dense","Légère","Toxique","Respirable","Aucune","Tempétueuse"];
 const PRE=["Kar","Sol","Vel","Nyx","Eos","Zar","Thal","Mor","Ith","Pyx","Aur","Ceth"];
@@ -81,228 +58,6 @@ function mkP(gS,i,opts){
   const orbitRadius3d=isWild?wildR3d:innerR3d;
   return{seed:s,i,name:mkName(s),type,dist:d,temp,light:Math.max(5,Math.round(100/(d*d)*(0.7+r()*0.6))),size:3000+Math.floor(r()*12000),water:w,atmos,moons:Math.floor(r()*r()*5),ringsUnlocked:false,moonsUnlocked:false,tilt:r()*40,clouds:type==="Gazeuse"?0:type==="Glaciale"?0.55:type==="Désertique"?0.08:0.3+r()*0.4,hasRings,ringTilt:r()*0.6-0.3,colorVar,orbitAngle:(i/50)*Math.PI*2+r()*0.3,orbitRadius:80+(i/50)*340,orbitRadius3d,orbitInc:r()*Math.PI*0.6-Math.PI*0.3,orbitAsc:r()*Math.PI*2,orbitAngle3d:r()*Math.PI*2,orbitSpeed:isWild?0.03+r()*0.08:0.08+r()*0.18,isWild};
 }
-function genMiniTexture(planet,szArg){
-  const sz=szArg||64,cv=document.createElement("canvas");cv.width=sz;cv.height=sz;
-  const ctx=cv.getContext("2d"),img=ctx.createImageData(sz,sz),d=img.data;
-  const n=noise2d(planet.seed),n2=noise2d(planet.seed+11111);
-  const p=getPlanetPalette(planet),isG=planet.type==="Gazeuse",wl=planet.water/100;
-  const isVolc=planet.type==="Volcanique",isDesert=planet.type==="Désertique",isIce=planet.type==="Glaciale",isOcean=planet.type==="Oceanique"||planet.type==="Océanique",isForest=planet.type==="Forestière"||planet.type==="Forestiere";
-  // ── Compute waterThreshold via percentile pre-sampling ──
-  // Map planet water% to a noise threshold that GUARANTEES the right amount of land,
-  // regardless of Perlin distribution. Cap for ocean planets so land islands are always visible.
-  let waterThreshold=0;
-  if(!isG){
-    let targetWater=wl;
-    // For ocean planets, cap so at least 15% land is visible (matches genSurfaceTexture rule)
-    if(planet.type==="Océanique"||planet.type==="Oceanique")targetWater=Math.min(0.85,Math.max(0.65,wl));
-    // Pre-sample combined elevation on a coarse grid
-    const samples=[];
-    const SS=24;
-    for(let sy=0;sy<SS;sy++){for(let sx=0;sx<SS;sx++){
-      const slon=sx/SS*4,slat=sy/SS*2;
-      const se1=fbm(n,slon,slat,5,2.0,0.52);
-      const se2=fbm(n2,slon*1.3+3,slat*1.3+3,3);
-      samples.push(se1*0.65+se2*0.35);
-    }}
-    samples.sort((a,b)=>a-b);
-    const pi=Math.min(samples.length-1,Math.max(0,Math.floor(samples.length*targetWater)));
-    waterThreshold=samples[pi];
-  }
-  for(let py=0;py<sz;py++){for(let px=0;px<sz;px++){
-    const lon=px/sz*4,lat=py/sz*2;let r,g,b;
-    if(isG){const tb=fbm(n,lon*.7,lat*2.8,4)*.32,bnd=Math.sin((py/sz+tb)*Math.PI*10),t=(bnd+1)/2,det=fbm(n2,lon*1.5+3,lat*4+3,3),mx=t*.6+det*.4,c1=mix(p.b1,p.b2,mx);r=clamp(c1[0]+(det-.5)*25);g=clamp(c1[1]+(det-.5)*20);b=clamp(c1[2]+(det-.5)*12);if(bnd<-.35){r=Math.round(r*.72+p.b3[0]*.28);g=Math.round(g*.72+p.b3[1]*.28);b=Math.round(b*.72+p.b3[2]*.28);}}
-    else{const el=fbm(n,lon,lat,5,2.0,0.52),el2=fbm(n2,lon*1.3+3,lat*1.3+3,3),combined=el*.65+el2*.35;
-    // waterThreshold pre-computed via percentile sampling (see above main loop)
-    const isW=combined<waterThreshold;
-    const pf=Math.abs(py/sz-.5)*2,pb=Math.max(0,(pf-(isIce?0.72:0.92))/.10);
-    if(isW){const shoreRange=Math.max(0.05,1-Math.abs(waterThreshold)*0.5);const sh=Math.pow(Math.max(0,1-(waterThreshold-combined)/shoreRange*2.5),2);
-    if(isOcean){
-      // Deep ocean currents — large-scale banded variation (visible from far)
-      const currN=fbm(n,lon*1.2+13,lat*0.6+7,2);
-      const curr=(currN-0.5)*0.7;
-      // Cloud swirls — turbulent white patches (very visible)
-      const cloudN=fbm(n2,lon*2.0,lat*2.3,4);
-      const cloud=Math.max(0,(cloudN-0.48)*2.4);
-      // Storm cells — bright spiral patches
-      const stormN=fbm(n2,lon*3.2+21,lat*3.2+9,3);
-      const storm=Math.max(0,(stormN-0.72)*3.0);
-      // Tropical algae blooms — greenish patches (rare)
-      const algaeN=fbm(n,lon*1.8+33,lat*1.8+19,2);
-      const algae=Math.max(0,(algaeN-0.68)*1.5);
-      const baseR=p.o[0]*(1+sh*.4+curr);
-      const baseG=p.o[1]*(1+sh*.3+curr);
-      const baseB=p.o[2]*(1+sh*.15+curr*0.4);
-      r=clamp(baseR+cloud*180+storm*100+algae*30);
-      g=clamp(baseG+cloud*190+storm*110+algae*70);
-      b=clamp(baseB+cloud*200+storm*130+algae*20);
-    }else{
-      r=clamp(p.o[0]*(1+sh*.5));g=clamp(p.o[1]*(1+sh*.3));b=clamp(p.o[2]*(1+sh*.1));
-    }
-    }
-    else{const landRange=Math.max(0.1,1-waterThreshold);const h=Math.max(0,(combined-waterThreshold)/landRange),det=fbm(n,lon*4+2,lat*4+2,3)*.5+.5;
-    if(isVolc){
-      // Volcanic terrain — sync'd with genSurfaceTexture logic, using h tiers
-      const flowN=fbm(n,lon*1.6,lat*1.6,4);
-      const fissureN=fbm(n2,lon*3.5+15,lat*3.5+15,4);
-      const craterN=fbm(n,lon*1.2+33,lat*1.2+33,3);
-      const rockVar=fbm(n2,lon*2.5+50,lat*2.5+50,3);
-
-      let br,bg,bb;
-
-      if(h<.32){
-        // VALLEYS: lava streams + dark rock
-        const lavaIntensity=Math.min(1,(0.32-h)/0.32);
-        if(flowN>0){
-          const lm=Math.min(1,flowN*2.0);
-          const baseLavaR=p.l2[0]*(1-lm)+p.lava[0]*lm;
-          const baseLavaG=p.l2[1]*(1-lm)+p.lava[1]*lm;
-          const baseLavaB=p.l2[2]*(1-lm)+p.lava[2]*lm;
-          const darkR=p.l[0]*0.65,darkG=p.l[1]*0.65,darkB=p.l[2]*0.65;
-          br=darkR*(1-lavaIntensity)+baseLavaR*lavaIntensity;
-          bg=darkG*(1-lavaIntensity)+baseLavaG*lavaIntensity;
-          bb=darkB*(1-lavaIntensity)+baseLavaB*lavaIntensity;
-          if(flowN>0.25){
-            const hm=Math.min(1,(flowN-0.25)/0.18)*lavaIntensity*0.8;
-            br=br*(1-hm)+p.hot[0]*hm;
-            bg=bg*(1-hm)+p.hot[1]*hm;
-            bb=bb*(1-hm)+p.hot[2]*hm;
-          }
-        }else{
-          const dv=0.55+rockVar*0.25;
-          br=p.l[0]*dv;bg=p.l[1]*dv;bb=p.l[2]*dv;
-        }
-      }else if(h<.65){
-        // MID: basalt with hot fissures
-        const dv=0.80+rockVar*0.25;
-        br=p.l[0]*dv;bg=p.l[1]*dv;bb=p.l[2]*dv;
-        if(fissureN>0.18){
-          const fm=Math.pow(Math.min(1,(fissureN-0.18)/0.22),1.5)*0.75;
-          br=br*(1-fm)+p.lava[0]*fm;
-          bg=bg*(1-fm)+p.lava[1]*fm;
-          bb=bb*(1-fm)+p.lava[2]*fm;
-          if(fissureN>0.38){
-            const hm=Math.min(1,(fissureN-0.38)/0.12)*0.5;
-            br=br*(1-hm)+p.hot[0]*hm;
-            bg=bg*(1-hm)+p.hot[1]*hm;
-            bb=bb*(1-hm)+p.hot[2]*hm;
-          }
-        }
-      }else{
-        // HIGH: cooled peaks
-        const tier=Math.min(1,(h-0.65)/0.35);
-        const baseR=p.l2[0]*(1-tier)+(p.m?p.m[0]:140)*tier;
-        const baseG=p.l2[1]*(1-tier)+(p.m?p.m[1]:55)*tier;
-        const baseB=p.l2[2]*(1-tier)+(p.m?p.m[2]:15)*tier;
-        const dv=0.85+rockVar*0.20;
-        br=baseR*dv;bg=baseG*dv;bb=baseB*dv;
-        if(fissureN>0.42){
-          const fm=Math.min(1,(fissureN-0.42)/0.10)*0.5;
-          br=br*(1-fm)+p.lava[0]*fm;
-          bg=bg*(1-fm)+p.lava[1]*fm;
-          bb=bb*(1-fm)+p.lava[2]*fm;
-        }
-      }
-
-      // Active calderas (craters with lava cores)
-      if(craterN>.32&&craterN<.50){
-        const rim=Math.abs(craterN-0.41)/0.09;
-        if(rim<0.30){
-          const m=0.85;
-          br=br*(1-m)+p.hot[0]*m;
-          bg=bg*(1-m)+p.hot[1]*m;
-          bb=bb*(1-m)+p.hot[2]*m;
-        }else if(rim<0.75){
-          const m=0.80;
-          br=br*(1-m)+p.lava[0]*m;
-          bg=bg*(1-m)+p.lava[1]*m;
-          bb=bb*(1-m)+p.lava[2]*m;
-        }else{
-          br*=0.4;bg*=0.4;bb*=0.4;
-        }
-      }
-
-      r=clamp(br);g=clamp(bg);b=clamp(bb);
-    }
-    else if(isDesert){
-      // Desert planets have ~0% water, so `h` is uniformly high here, useless for variety.
-      // Compute INDEPENDENT terrain features directly from noise.
-
-      // Sand basins (low areas) vs highlands — large slow variation
-      const elevN=fbm(n,lon*0.9+7,lat*0.9+7,3);   // -0.5..+0.5
-      const elev=elevN+0.5; // 0..1, our actual altitude proxy
-      // Large-scale dune fields — long parallel sand ridges
-      const duneN=fbm(n,lon*1.6+5,lat*0.5+5,3);
-      const dune=(duneN-0.5)*1.4;
-      // Rocky highlands — darker rust patches (visible orbital feature)
-      const rockN=fbm(n2,lon*1.4+11,lat*1.4+11,3);
-      const rock=Math.max(0,(rockN-0.50)*2.2);
-      // Canyon networks — dark fissures
-      const canyonN=fbm(n,lon*2.6+19,lat*2.6+19,4);
-      const canyon=Math.max(0,(canyonN-0.58)*2.6);
-      // Salt flats — bright pale patches
-      const saltN=fbm(n2,lon*1.6+27,lat*1.6+27,2);
-      const salt=Math.max(0,(saltN-0.62)*2.0);
-      // Rare oases — dark green specks
-      const oasisN=fbm(n,lon*5.0+35,lat*5.0+35,2);
-      const oasis=Math.max(0,(oasisN-0.78)*3.5);
-
-      // Three-tier terrain coloring based on independent elev
-      if(elev>0.65){
-        // Highlands: rusty mountains (palette m) blending up to ridges
-        const tier=Math.min(1,(elev-0.65)/0.35);
-        const sc=mix(p.l2,p.m,tier);
-        r=clamp(sc[0]*(0.85+det*0.3)-canyon*50);
-        g=clamp(sc[1]*(0.75+det*0.3)-canyon*45);
-        b=clamp(sc[2]*(0.7+det*0.3)-canyon*30);
-      }else if(elev>0.35){
-        // Mid-elevation: classic sand/dune zone (palette l + l2 mix)
-        const tier=(elev-0.35)/0.30;
-        const sc=mix(p.l,p.l2,tier);
-        r=clamp(sc[0]*(1+dune*0.18)-rock*45-canyon*55+salt*60);
-        g=clamp(sc[1]*(1+dune*0.15)-rock*55-canyon*50+salt*55);
-        b=clamp(sc[2]*(1+dune*0.08)-rock*35-canyon*35+salt*50);
-      }else{
-        // Low basins: deeper warm sand color, more dune contrast (palette l darkened)
-        const dk=0.75+elev*0.5;
-        r=clamp(p.l[0]*dk*(1+dune*0.22)+salt*70-canyon*40+oasis*-30);
-        g=clamp(p.l[1]*dk*(1+dune*0.18)+salt*65-canyon*30+oasis*25);
-        b=clamp(p.l[2]*dk*(1+dune*0.10)+salt*55-canyon*20+oasis*-25);
-      }
-      // Subtle wisps of dust storms (large translucent veils)
-      const dustN=fbm(n2,lon*2.0+45,lat*2.0+45,3);
-      const dust=Math.max(0,(dustN-0.55)*1.4);
-      r=clamp(r+dust*55);g=clamp(g+dust*42);b=clamp(b+dust*22);
-    }
-    else if(isForest){
-      // Canopy variation — large dense forest patches vs clearings
-      const canopyN=fbm(n2,lon*1.8+5,lat*1.8+5,3);
-      const canopy=(canopyN-0.5)*0.6;
-      // High-altitude vegetation breaks (mountain peaks)
-      if(h>.7){const sc=mix(p.l2,p.s,Math.min(1,(h-.7)/.20));r=sc[0];g=sc[1];b=sc[2];}
-      else if(h>.35){
-        const sc=mix(p.l,p.l2,(h-.35)/.35);
-        r=clamp(sc[0]*(det*.5+.7+canopy*0.3));
-        g=clamp(sc[1]*(det*.5+.7+canopy*0.5));
-        b=clamp(sc[2]*(det*.5+.7+canopy*0.2));
-      }else{
-        // Dense forest floor with brightness variation
-        r=clamp(p.l[0]*(det*.5+.8+canopy*0.4));
-        g=clamp(p.l[1]*(det*.5+.8+canopy*0.6));
-        b=clamp(p.l[2]*(det*.5+.8+canopy*0.3));
-      }
-      // Cloud cover overlay — common on forest planets (high humidity)
-      const cloudN=fbm(n,lon*2.4+33,lat*2.4+15,3);
-      const cloud=Math.max(0,(cloudN-0.55)*1.8);
-      r=clamp(r+cloud*150);g=clamp(g+cloud*155);b=clamp(b+cloud*160);
-    }
-    else{if(h>.75){const sc=mix(p.l2,p.s,Math.min(1,(h-.75)/.15));r=sc[0];g=sc[1];b=sc[2];}
-    else if(h>.4){const sc=mix(p.l,p.l2,(h-.4)/.35);r=clamp(sc[0]*(det*.5+.5));g=clamp(sc[1]*(det*.5+.5));b=clamp(sc[2]*(det*.5+.5));}
-    else{r=clamp(p.l[0]*(det*.4+.6));g=clamp(p.l[1]*(det*.4+.6));b=clamp(p.l[2]*(det*.4+.6));}}}
-    if(pb>0&&planet.type!=="Volcanique"){const ic=mix([r,g,b],p.s,Math.min(pb*0.8,0.85));r=ic[0];g=ic[1];b=ic[2];}
-    }
-    const idx=(py*sz+px)*4;d[idx]=clamp(r);d[idx+1]=clamp(g);d[idx+2]=clamp(b);d[idx+3]=255;
-  }}ctx.putImageData(img,0,0);return cv;
-}
 function orbitPos(p,t){
   const a=p.orbitAngle3d+t*p.orbitSpeed,lx=Math.cos(a)*p.orbitRadius3d,lz=Math.sin(a)*p.orbitRadius3d;
   const yi=lz*Math.sin(p.orbitInc),zi=lz*Math.cos(p.orbitInc);
@@ -310,18 +65,12 @@ function orbitPos(p,t){
   return{x,y:yi,z};
 }
 
-function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
+function GalaxyMap3D({renderer,active,planets,playerIdx,myColonyIndices,onSelect,gSeed}){
   const mountRef=useRef(),stateRef=useRef({});
   const camDrag=useRef({on:false,x:0,y:0,theta:0.4,phi:0.8,vTheta:0,vPhi:0,dist:28,moved:false,tx:0,ty:0,tz:0,panMode:false,pMoved:false});
-  useEffect(()=>{
-    if(!window.THREE||!planets||!mountRef.current)return;
-    const T=window.THREE,div=mountRef.current;
-    if(stateRef.current.af)cancelAnimationFrame(stateRef.current.af);
-    if(stateRef.current.renderer){try{stateRef.current.renderer.forceContextLoss&&stateRef.current.renderer.forceContextLoss();}catch(e){}stateRef.current.renderer.dispose();while(div.firstChild)div.removeChild(div.firstChild);}
-    const W=div.clientWidth||window.innerWidth||500,H=div.clientHeight||window.innerHeight||400;
-    const renderer=new T.WebGLRenderer({antialias:true,alpha:false});
-    renderer.setSize(W,H);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-    renderer.setClearColor(0x000005,1);div.appendChild(renderer.domElement);
+  useLayoutEffect(()=>{
+    const T=THREE,div=mountRef.current;
+    const W=window.innerWidth,H=window.innerHeight;
     const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,W/H,0.1,500);
     const sky=galaxySky(T,scene,planets,gSeed);
     // Star layers — will twinkle at different frequencies
@@ -441,18 +190,14 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
     const planetMeshes=[];
     planets.forEach((p,i)=>{
       const size=(0.14+(p.size/15000)*0.24)*1.7*(p.isWild?0.75:1); // wilds slightly smaller
-      const miniTex=new T.CanvasTexture(genMiniTexture(p));miniTex.anisotropy=2;
-      const mat=p.isWild
-        ?new T.MeshPhongMaterial({map:miniTex,bumpMap:miniTex,bumpScale:.01,shininess:10,emissive:new T.Color(0.15,0.18,0.25),emissiveIntensity:0.4})
-        :new T.MeshPhongMaterial({map:miniTex,bumpMap:miniTex,bumpScale:.015,shininess:p.water>20?20:5});
-      const mesh=new T.Mesh(new T.SphereGeometry(size,24,24),mat);
+      const mesh=planetMesh(p,size,sky.atlas);
       scene.add(mesh);
       atmosphere(T,mesh,p,i===playerIdx);
       if(i===playerIdx){
-        markHome(T,mesh,size);
+        markHome(T,mesh,1);
       }else if(myColonyIndices&&myColonyIndices.indexOf(i)>=0){
         // Cyan ring for my colonies (distinct from golden natal ring)
-        const rMesh=new T.Mesh(new T.RingGeometry(size*1.7,size*2.2,32),new T.MeshBasicMaterial({color:0x66bbff,transparent:true,opacity:.75,side:T.DoubleSide}));
+        const rMesh=new T.Mesh(new T.RingGeometry(1.7,2.2,32),new T.MeshBasicMaterial({color:0x66bbff,transparent:true,opacity:.75,side:T.DoubleSide}));
         rMesh.rotation.x=Math.PI/2;mesh.add(rMesh);
       }
       const lCv=document.createElement("canvas");lCv.width=256;lCv.height=56;
@@ -460,12 +205,13 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       const lCtx=lCv.getContext("2d");lCtx.fillStyle=i===playerIdx?"rgba(255,215,0,.95)":isMyCol?"rgba(120,200,255,.95)":p.isWild?"rgba(220,235,255,.7)":"rgba(160,200,240,.9)";
       lCtx.font=(p.isWild&&!isMyCol?"":"bold ")+"18px monospace";lCtx.textAlign="center";lCtx.fillText(p.name,128,38);
       const lMat=new T.SpriteMaterial({map:new T.CanvasTexture(lCv),transparent:true,opacity:0,depthTest:false});
-      const sprite=new T.Sprite(lMat);sprite.scale.set(1.8,.4,1);sprite.position.set(0,size+.32,0);mesh.add(sprite);
+      const sprite=new T.Sprite(lMat);sprite.scale.set(1.8/size,.4/size,1);sprite.position.set(0,1+.32/size,0);mesh.add(sprite);
       planetMeshes.push({mesh,planet:p,size,labelMat:lMat});
     });
-    stateRef.current={renderer,scene,cam,planetMeshes};
+    let running=false;
     const raycaster=new T.Raycaster();
     const oD=e=>{
+      if(!running)return;
       const cd=camDrag.current;
       if(e.touches&&e.touches.length===2){
         // Pinch + two-finger pan start
@@ -484,6 +230,7 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       cd.vTheta=0;cd.vPhi=0;
     };
     const oM=e=>{
+      if(!running)return;
       const cd=camDrag.current;
       // Two-finger: pinch zoom + pan target
       if(e.touches&&e.touches.length===2){
@@ -539,6 +286,7 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       cd.x=cx;cd.y=cy;
     };
     const oU=e=>{
+      if(!running)return;
       const cd=camDrag.current;
       // Reset multi-touch state when fingers lift
       cd.pinchDist=null;cd.pinchCx=null;cd.pinchCy=null;
@@ -564,7 +312,7 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       }
       cd.startedHere=false;
     };
-    const onWheel=e=>{const cd=camDrag.current;cd.dist=Math.max(3,Math.min(80,cd.dist+e.deltaY*.025));};
+    const onWheel=e=>{if(!running)return;const cd=camDrag.current;cd.dist=Math.max(3,Math.min(80,cd.dist+e.deltaY*.025));};
     const onContextMenu=e=>e.preventDefault();
     renderer.domElement.addEventListener("contextmenu",onContextMenu);
     renderer.domElement.addEventListener("mousedown",oD);renderer.domElement.addEventListener("touchstart",oD,{passive:false});
@@ -573,13 +321,17 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
     renderer.domElement.addEventListener("wheel",onWheel,{passive:true});
     // Prevent browser zoom interfering with our pinch
     renderer.domElement.style.touchAction="none";
-    const ro=new ResizeObserver(()=>{const W2=div.clientWidth||window.innerWidth,H2=div.clientHeight||window.innerHeight;renderer.setSize(W2,H2);cam.aspect=W2/H2;cam.updateProjectionMatrix();});
-    ro.observe(div);
-    window.addEventListener("orientationchange",()=>setTimeout(()=>{const W2=div.clientWidth,H2=div.clientHeight;if(W2&&H2){renderer.setSize(W2,H2);cam.aspect=W2/H2;cam.updateProjectionMatrix();}},150));
-    let t=0,af,idleTime=0,lastInteract=Date.now();
-    const cinematicRef={enabled:true};
+    const resize=()=>{
+      if(!running)return;
+      const w=window.innerWidth,h=window.innerHeight;
+      if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
+      cam.aspect=w/h;cam.updateProjectionMatrix();
+    };
+    window.addEventListener('resize',resize);
+    let t=0,af,lastInteract=Date.now();
+
     // Track user interaction to toggle cinematic mode
-    const markInteract=()=>{lastInteract=Date.now();};
+    const markInteract=()=>{if(running)lastInteract=Date.now();};
     renderer.domElement.addEventListener("mousedown",markInteract);
     renderer.domElement.addEventListener("touchstart",markInteract);
     renderer.domElement.addEventListener("wheel",markInteract);
@@ -709,16 +461,21 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
         co.trailLine.material.opacity=0.7*fade;
       }
       planetMeshes.forEach(({mesh,planet:p,size,labelMat})=>{
-        const pos=orbitPos(p,t);mesh.position.set(pos.x,pos.y,pos.z);mesh.rotation.y=t*.4+p.orbitAngle3d;
+        const pos=orbitPos(p,t);mesh.position.set(pos.x,pos.y,pos.z);mesh.rotation.y=performance.now()*.000022+p.orbitAngle3d;
         const dist=cam.position.distanceTo(mesh.position);labelMat.opacity=dist<14?Math.min(1,(14-dist)/5):0;
       });
+      updateDetail(planetMeshes,cam,performance.now());
       sky.update(cam,planetMeshes);
       const pulse=.97+Math.sin(t*1.2)*.03;sunMesh.scale.setScalar(pulse);flare.material.opacity=.92+Math.sin(t*1.5)*.06;
       renderer.render(scene,cam);
     };
-    loop();stateRef.current.af=af;
+    stateRef.current.start=()=>{
+      running=true;div.appendChild(renderer.domElement);
+      resize();lastInteract=Date.now();loop();
+      return ()=>{running=false;cancelAnimationFrame(af);camDrag.current.on=false;};
+    };
     return()=>{
-      cancelAnimationFrame(stateRef.current.af);ro.disconnect();
+      cancelAnimationFrame(af);window.removeEventListener('resize',resize);
       renderer.domElement.removeEventListener("mousedown",oD);renderer.domElement.removeEventListener("touchstart",oD);
       renderer.domElement.removeEventListener("mousedown",markInteract);renderer.domElement.removeEventListener("touchstart",markInteract);renderer.domElement.removeEventListener("wheel",markInteract);
       window.removeEventListener("mousemove",oM);window.removeEventListener("touchmove",oM);
@@ -726,10 +483,11 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       renderer.domElement.removeEventListener("wheel",onWheel);
       renderer.domElement.removeEventListener("contextmenu",onContextMenu);
       sky.dispose();
-      try{renderer.forceContextLoss&&renderer.forceContextLoss();}catch(e){}
-      renderer.dispose();while(div.firstChild)div.removeChild(div.firstChild);
     };
-  },[planets,playerIdx,gSeed,myColonyIndices&&myColonyIndices.join(",")]);
+  },[renderer,planets,playerIdx,gSeed,myColonyIndices]);
+  useLayoutEffect(()=>{
+    if(active)return stateRef.current.start();
+  },[active,renderer,planets,playerIdx,gSeed,myColonyIndices]);
   const recenter=()=>{
     const cd=camDrag.current;
     // Smoothly snap target back to origin
@@ -740,7 +498,7 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
     <button onClick={recenter} style={{position:"absolute",bottom:12,left:12,padding:"5px 10px",background:"rgba(8,14,24,0.85)",border:"1px solid #1a3050",borderRadius:6,color:"#9abcd8",fontSize:10,cursor:"pointer",zIndex:5,backdropFilter:"blur(4px)",fontFamily:"monospace"}}>☀ RECENTRER</button>
   </div>;
 }
-function ExplorationMode({planets,playerIdx,gSeed,startIndex,onClose}){
+function ExplorationMode({renderer,planets,playerIdx,gSeed,startIndex,onClose}){
   const mountRef=useRef();
   const stateRef=useRef({});
   const ctrlRef=useRef({
@@ -761,21 +519,12 @@ function ExplorationMode({planets,playerIdx,gSeed,startIndex,onClose}){
   });
   const [hud,setHud]=useState({speed:0,nearest:"",dist:0,anomNear:null,anomDist:0,radarAngle:0,radarTotal:0,radarVertical:0});
 
-  useEffect(()=>{
-    if(!window.THREE||!planets||!mountRef.current)return;
-    const T=window.THREE,div=mountRef.current;
-    const W=div.clientWidth||window.innerWidth,H=div.clientHeight||window.innerHeight;
-
-    // Renderer
-    const renderer=new T.WebGLRenderer({antialias:true,alpha:false});
-    renderer.setSize(W,H);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-    renderer.setClearColor(0x000005,1);
-    div.appendChild(renderer.domElement);
-
+  useLayoutEffect(()=>{
+    const T=THREE,div=mountRef.current;
+    const W=window.innerWidth,H=window.innerHeight;
     // Scene + camera
     const scene=new T.Scene();
-    const cam=new T.PerspectiveCamera(75,W/H,0.5,5000);
+    const cam=new T.PerspectiveCamera(75,W/H,0.08,5000);
     ctrlRef.current.velocity=new T.Vector3(0,0,0);
 
     // ── World scale: ×15 vs galaxy view ──
@@ -854,7 +603,7 @@ function ExplorationMode({planets,playerIdx,gSeed,startIndex,onClose}){
 
     // ── Planets — scaled positions + sized for visibility ──
     const planetMeshes=[];
-    let myPlanetPos=null;
+
     planets.forEach((p,i)=>{
       // Compute position from orbit data (keep planets at roughly current angle)
       const a=(p.orbitAngle3d||0);
@@ -867,41 +616,37 @@ function ExplorationMode({planets,playerIdx,gSeed,startIndex,onClose}){
       // Size: bigger than galaxy view so visible up close, but still small in immensity
       const size=(0.14+(p.size/15000)*0.24)*1.7*(p.isWild?0.75:1)*4;
 
-      const tex=new T.CanvasTexture(genMiniTexture(p,128));tex.anisotropy=2;
-      const mat=p.isWild
-        ?new T.MeshPhongMaterial({map:tex,bumpMap:tex,bumpScale:.01,shininess:10,emissive:new T.Color(0.15,0.18,0.25),emissiveIntensity:0.4})
-        :new T.MeshPhongMaterial({map:tex,bumpMap:tex,bumpScale:.015,shininess:p.water>20?20:5});
-      const mesh=new T.Mesh(new T.SphereGeometry(size,24,24),mat);
+      const mesh=planetMesh(p,size,sky.atlas);
       mesh.position.set(x,y,z);
+      mesh.userData.angle=p.orbitAngle3d;
       scene.add(mesh);
 
       atmosphere(T,mesh,p,i===playerIdx);
-      if(i===playerIdx){
-        markHome(T,mesh,size);
-        myPlanetPos=new T.Vector3(x,y,z);
-      }
 
       planetMeshes.push({mesh,planet:p,pos:new T.Vector3(x,y,z),size});
     });
 
     // Frame the sunlit limb of home for every orbital orientation.
-    if(myPlanetPos){
-      myPlanetPos=planetMeshes[startIndex].pos;
+    const focus=index=>{
+      const chosen=planetMeshes[index];
+      const myPlanetPos=chosen.pos;
+      const control=ctrlRef.current;
+      control.velocity.set(0,0,0);
+      Object.assign(control,{joyActive:false,joyX:0,joyY:0,joyTouchId:null,thrustActive:false,brakeActive:false,
+        targetThrust:0,currentThrust:0,speed:0});
       const radial=myPlanetPos.clone().normalize();
       const up=new T.Vector3(0,1,0);
       const offset=radial.clone().cross(up).normalize()
-        .addScaledVector(radial,-.38).addScaledVector(up,.34).normalize();
-      cam.position.copy(myPlanetPos).addScaledVector(offset,11.7);
+        .addScaledVector(radial,-.72).addScaledVector(up,.34).normalize();
+      const distance=chosen.size*(cam.aspect<1?4.7:3.05);
+      cam.position.copy(myPlanetPos).addScaledVector(offset,distance);
       const right=up.clone().cross(offset).normalize();
-      cam.lookAt(myPlanetPos.clone().addScaledVector(right,Math.min(3,cam.aspect*2)));
+      cam.lookAt(myPlanetPos.clone().addScaledVector(right,cam.aspect<1?0:distance*.17));
       // Initialize yaw/pitch from camera orientation
       const dir=new T.Vector3();cam.getWorldDirection(dir);
       ctrlRef.current.yaw=Math.atan2(-dir.x,-dir.z);
       ctrlRef.current.pitch=Math.asin(dir.y);
-    }else{
-      cam.position.set(40,8,40);
-      cam.lookAt(0,0,0);
-    }
+    };
 
     // ── Animation loop ──
     let af=0,lastT=performance.now(),hudT=0;
@@ -949,6 +694,16 @@ function ExplorationMode({planets,playerIdx,gSeed,startIndex,onClose}){
       c.speed=sp;
       // Apply velocity
       cam.position.addScaledVector(c.velocity,dt);
+      // Do not fly through a planet or its near clipping plane.
+      for(const {pos,size,mesh} of planetMeshes){
+        const radius=size*1.14+.09;
+        if(cam.position.distanceToSquared(pos)<radius*radius){
+          tmpVec.subVectors(cam.position,pos).normalize();
+          cam.position.copy(pos).addScaledVector(tmpVec,radius);
+          c.velocity.addScaledVector(tmpVec,-Math.min(0,c.velocity.dot(tmpVec)));
+        }
+        mesh.rotation.y=mesh.userData.angle+now*.000022;
+      }
 
       // ── Recycle dust around camera so it always feels populated ──
       // When particles drift out of bubble, respawn them in shell around camera
@@ -971,6 +726,7 @@ function ExplorationMode({planets,playerIdx,gSeed,startIndex,onClose}){
       }
       dust.geometry.attributes.position.needsUpdate=true;
 
+      updateDetail(planetMeshes,cam,performance.now());
       sky.update(cam,planetMeshes);
       // ── HUD: track nearest planet ──
       hudT+=dt;
@@ -989,27 +745,23 @@ function ExplorationMode({planets,playerIdx,gSeed,startIndex,onClose}){
       renderer.render(scene,cam);
       af=requestAnimationFrame(animate);
     };
-    af=requestAnimationFrame(animate);
-    stateRef.current={renderer,scene,cam,af};
-
-    // ── Resize handler ──
-    const onResize=()=>{
-      const w=div.clientWidth||window.innerWidth,h=div.clientHeight||window.innerHeight;
-      renderer.setSize(w,h);
+    stateRef.current.start=index=>{
+      div.appendChild(renderer.domElement);
+      const resize=()=>{
+        const w=window.innerWidth,h=window.innerHeight;
+        if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
       cam.aspect=w/h;cam.updateProjectionMatrix();
+      };
+      resize();focus(index);hudT=1;lastT=performance.now();
+      window.addEventListener('resize',resize);
+      animate();
+      return ()=>{cancelAnimationFrame(af);window.removeEventListener('resize',resize);};
     };
-    window.addEventListener("resize",onResize);
-
-    // ── Cleanup ──
-    return()=>{
-      cancelAnimationFrame(af);
-      window.removeEventListener("resize",onResize);
-      sky.dispose();
-      try{renderer.forceContextLoss&&renderer.forceContextLoss();}catch(e){}
-      renderer.dispose();
-      while(div.firstChild)div.removeChild(div.firstChild);
-    };
-  },[planets,playerIdx,gSeed,startIndex]);
+    return ()=>{cancelAnimationFrame(af);sky.dispose();};
+  },[renderer,planets,playerIdx,gSeed]);
+  useLayoutEffect(()=>{
+    if(startIndex!==null)return stateRef.current.start(startIndex);
+  },[startIndex,renderer,planets,playerIdx,gSeed]);
 
   // ── Touch handlers for joystick ──
   const onJoyStart=(e)=>{
@@ -1193,65 +945,39 @@ function JoyStickIndicator(){
 const gSeed=12345000;
 const planets=Array.from({length:150},(_,i)=>i<50?mkP(gSeed,i):mkP(gSeed,i-50,{isWild:true}));
 const rare=borealIndices(planets,gSeed);
-const buttonStyle={border:'1px solid #6797ac77',borderRadius:12,padding:'10px 12px',background:'#061020ed',color:'#d2edff',font:'13px system-ui',cursor:'pointer'};
+const ocean=planets.findIndex(p=>p.type==='Océanique'&&!p.isWild);
+const buttonStyle={border:'1px solid #6797ac77',borderRadius:12,padding:'11px clamp(6px,1.3vw,12px)',background:'#061020ed',color:'#d2edff',font:'13px system-ui',cursor:'pointer'};
 export default function App(){
   const [flight,setFlight]=useState(null);
   const [selection,select]=useState(0);
   const [error,setError]=useState(false);
-  const [ready,setReady]=useState(false);
+  const [renderer,setRenderer]=useState(null);
+  const [visited,setVisited]=useState(false);
   useEffect(()=>{
-    const canvas=document.createElement('canvas');
-    const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
-    if(!gl){setError(true);return;}
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    setReady(true);
+    let engine;
+    try{
+      engine=new THREE.WebGLRenderer({antialias:true,alpha:false});
+      engine.setPixelRatio(Math.min(window.devicePixelRatio,2));
+      engine.setClearColor(0x000005,1);
+      setRenderer(engine);
+    }catch{setError(true);}
+    return ()=>{if(engine){engine.dispose();engine.forceContextLoss();}};
   },[]);
-  const props={planets,gSeed,playerIdx:0};
+  const props={planets,gSeed,playerIdx:0,renderer};
   return <main style={{position:'fixed',inset:0,background:'#040818',color:'#e4f6ff',font:'14px system-ui',touchAction:'none'}}>
-    {!ready?<div style={{padding:32}}>{error?'La 3D nécessite WebGL. Essaie dans Safari ou Chrome avec l’accélération graphique activée.':'Chargement de la galaxie…'}</div>:
-    flight!==null?<ExplorationMode {...props} startIndex={flight} onClose={()=>setFlight(null)}/>:
+    {!renderer?<div style={{padding:32}}>{error?'La 3D nécessite WebGL. Essaie dans Safari ou Chrome avec l’accélération graphique activée.':'Chargement de la galaxie…'}</div>:
     <>
-      <GalaxyMap3D {...props} onSelect={select}/>
-      <div style={{position:'absolute',top:'5%',left:'5%',pointerEvents:'none',textShadow:'0 2px 6px black'}}>
+      {visited&&<div hidden={flight===null}><ExplorationMode {...props} startIndex={flight} onClose={()=>setFlight(null)}/></div>}
+      <div hidden={flight!==null} style={{width:'100%',height:'100%'}}>
+      <GalaxyMap3D {...props} active={flight===null} onSelect={select}/>
+      <div style={{position:'absolute',top:'5%',left:'max(5%,env(safe-area-inset-left))',pointerEvents:'none',textShadow:'0 2px 6px black'}}>
         <strong style={{letterSpacing:5}}>GALAXIA</strong>
-        <div style={{marginTop:6}}>{planets[selection].name} · {selection===0?'Planète natale':planets[selection].type}</div>
+        <div style={{marginTop:6}}>{planets[selection].name} · {planets[selection].type}</div>
       </div>
       <nav style={{position:'absolute',bottom:'max(58px,9%)',width:'100%',display:'flex',justifyContent:'center',gap:6,flexWrap:'wrap',pointerEvents:'none'}}>
-        {[[0,'Maison'],[rare[0],'Zone boréale'],[selection,'Explorer ici']].map(([i,title])=>
-          <button key={title} style={{...buttonStyle,pointerEvents:'auto',color:i===rare[0]?'#e4b7ff':'#d2edff'}} onClick={()=>setFlight(i)}>{title}</button>)}
-      </nav>
+        {[[0,'Maison'],[rare[0],'Zone boréale'],[ocean,'Océan'],[selection,'Explorer ici']].map(([i,title])=>
+          <button key={title} style={{...buttonStyle,pointerEvents:'auto',color:i===rare[0]?'#e4b7ff':'#d2edff'}} onClick={()=>{setVisited(true);setFlight(i);}}>{title}</button>)}
+      </nav></div>
     </>}
   </main>;
-}
-const mix=(a,b,t)=>a.map((v,i)=>Math.round(v*(1-t)+b[i]*t));
-const clamp=(v,mn=0,mx=255)=>Math.max(mn,Math.min(mx,v));
-function getPlanetPalette(planet){
-  const v=planet.colorVar,t=planet.type;
-  if(t==="Tellurique"){const i=Math.floor(v*4)%4;const os=[[12,55,155],[15,80,120],[20,60,130],[8,45,100]];const ls=[[50,95,40],[80,100,30],[60,80,50],[40,90,60]];const l2s=[[90,135,55],[120,130,40],[80,120,70],[100,110,50]];return{o:os[i],l:ls[i],l2:l2s[i],m:[130+Math.round(v*30),110+Math.round(v*20),75],s:[230,238,245],beach:[210,190,140]};}
-  if(t==="Gazeuse"){const vs=[{b1:[198,132,48],b2:[232,182,92],b3:[158,92,28],st:[255,238,195]},{b1:[200,175,130],b2:[225,210,165],b3:[170,140,90],st:[255,248,220]},{b1:[70,120,200],b2:[100,160,240],b3:[40,80,160],st:[180,220,255]},{b1:[180,80,120],b2:[220,130,170],b3:[140,50,80],st:[255,200,220]},{b1:[160,60,40],b2:[210,100,70],b3:[120,40,20],st:[255,180,150]}];return vs[Math.floor(v*5)%5];}
-  if(t==="Glaciale")return{o:[25,75,135],l:[140,170,195],l2:[200,220,235],m:[228,240,250],s:[250,252,255],beach:[175,195,210]};
-  if(t==="Désertique"){const i=Math.floor(v*3)%3;const os=[[185,148,52],[160,80,40],[200,120,30]];const ls=[[208,165,70],[190,110,60],[225,150,50]];const l2s=[[245,210,135],[230,160,90],[250,195,100]];const ms=[[120,70,30],[110,55,35],[140,80,25]];const beaches=[[175,140,85],[165,95,60],[195,130,70]];return{o:os[i],l:ls[i],l2:l2s[i],m:ms[i],s:[245,225,170],beach:beaches[i]};}
-  if(t==="Océanique"){const i=Math.floor(v*3)%3;const os=[[5,38,162],[0,60,130],[20,30,160]];const ls=[[45,115,55],[80,130,70],[35,95,45]];const l2s=[[95,155,75],[135,170,100],[80,145,70]];return{o:os[i],l:ls[i],l2:l2s[i],m:[150,140,90],s:[245,235,200],beach:[225,205,150]};}
-  if(t==="Volcanique"){
-    // Weighted variants: 80% classic feu/lave, 20% exotic
-    // v ranges 0..1 — first 0.27 = inferno, 0.27..0.54 = magma, 0.54..0.81 = hellworld,
-    // 0.81..0.91 = sulfur (10%), 0.91..1.0 = obsidian (9%)
-    let i;
-    if(v<0.27)i=0;       // inferno (classic black + orange)
-    else if(v<0.54)i=2;  // magma (deep red)
-    else if(v<0.81)i=4;  // hellworld (red brick)
-    else if(v<0.91)i=1;  // sulfur (rare exotic)
-    else i=3;            // obsidian (rarest exotic)
-    const variants=[
-      {l:[28,18,12],l2:[88,42,22],lava:[255,90,15],hot:[255,200,100],name:"inferno"},
-      {l:[40,32,20],l2:[110,90,40],lava:[255,200,30],hot:[255,240,150],name:"sulfur"},
-      {l:[18,12,12],l2:[70,30,28],lava:[200,40,20],hot:[255,150,80],name:"magma"},
-      {l:[8,10,6],l2:[28,40,12],lava:[120,220,50],hot:[200,255,140],name:"obsidian"},
-      {l:[35,15,8],l2:[180,80,30],lava:[255,120,30],hot:[255,220,140],name:"hellworld"}
-    ];
-    const v0=variants[i];
-    return{o:[20,10,8],l:v0.l,l2:v0.l2,lava:v0.lava,hot:v0.hot,m:[140,55,15],s:[220,170,110],beach:[80,40,25],volcVariant:i};
-  }
-  if(t==="Forestière"){const i=Math.floor(v*3)%3;const ls=[[15,55,18],[12,70,25],[40,55,12]];const l2s=[[65,140,50],[55,165,70],[130,150,40]];return{o:[15,62,128],l:ls[i],l2:l2s[i],m:[105,125,70],s:[215,230,200],si:[82,138,50],beach:[195,175,125]};}
-  return{o:[40,80,120],l:[80,80,80],l2:[120,120,120],m:[160,160,160],s:[220,220,220]};
 }

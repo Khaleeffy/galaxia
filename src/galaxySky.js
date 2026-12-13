@@ -97,6 +97,7 @@ export function galaxySky(T,scene,planets,seed,scale=1) {
     return {sprite,index};
   });
   return {
+    atlas:noise,
     update(camera,worlds){
       sky.position.copy(camera.position);
       let weight=0;
@@ -144,10 +145,10 @@ export function markHome(T,mesh,size) {
 
 export function atmosphere(T,mesh,planet,home) {
   const palette={Dense:0x5895ff,Légère:0x86cfff,Toxique:0xb1de78,Respirable:0x5dcaff,Tempétueuse:0xba97ff};
-  const color=home?0x50cfff:planet.isWild?0xc1dcff:palette[planet.atmos];
+  const color=planet.type==="Volcanique"?0xff8148:planet.type==="Désertique"?0xffc399:home?0x50cfff:palette[planet.atmos];
   if(!color)return;
   const air=new T.ShaderMaterial({
-    uniforms:{tint:{value:new T.Color(color)},opacity:{value:home?1:planet.isWild ? .56 : .4}},
+    uniforms:{tint:{value:new T.Color(color)},opacity:{value:home ? .48 : .36}},
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
       varying float glow;
@@ -164,6 +165,7 @@ export function atmosphere(T,mesh,planet,home) {
     `
   });
   const shell=new T.Mesh(mesh.geometry,air);
-  shell.scale.setScalar(home?1.025:1.04);
+  shell.scale.setScalar(1.015);
+  mesh.userData.air=shell;
   mesh.add(shell);
 }
