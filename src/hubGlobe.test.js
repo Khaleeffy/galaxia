@@ -41,3 +41,16 @@ test('all seven hub biomes share the galaxy palette and only consume their own t
   }
   expect(dispose).not.toHaveBeenCalled();
 });
+
+test('ocean and terrestrial worlds differ even at equal water coverage, in both views',()=>{
+  const {planetMesh}=require('./planetSurface');
+  for(const type of Object.keys(biomes)){
+    const planet={type,seed:42,tilt:18,clouds:.4,water:66};
+    const hub=hubGlobe(planet,null,null,new T.Vector3(1,0,0));
+    const orbit=planetMesh(planet,1,null);
+    const expected=type==='Océanique'?1:type==='Tellurique'?-1:0;
+    for(const mesh of [hub.mesh,orbit])expect(mesh.material.uniforms.styleId.value).toBe(expected);
+    expect(orbit.material.uniforms.water.value).toBe(.66);
+    hub.dispose();
+  }
+});

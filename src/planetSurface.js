@@ -6,14 +6,37 @@ const close = new T.SphereGeometry(1,96,64);
 far.userData.sharedSphere=close.userData.sharedSphere=true;
 const clock = {value:0};
 export const biomes = {
-  Tellurique:[0x344c32,0xc3ac77,0x56b5ff,0],
+  Tellurique:[0x566131,0xe6a45e,0x91c0ff,0],
   Forestière:[0x163f31,0x92a66b,0x79d2ed,0],
-  Océanique:[0x286650,0xd3c899,0x5badff,0],
+  Océanique:[0x07675f,0x8ac88a,0x3cdffd,0],
   Glaciale:[0x6998b4,0xf6ffff,0x91eaff,1],
   Désertique:[0x833e28,0xffd095,0xffad74,2],
   Volcanique:[0x231e21,0x97837d,0xff7640,3],
   Gazeuse:[0x965538,0xfce6b6,0xffc798,4]
 };
+
+// Separate the visual treatment from elevation, water percentage and playable land.
+export function surfaceStyle(type){
+  return type==='Océanique'?1:type==='Tellurique'?-1:0;
+}
+export const shoreline=`
+uniform float styleId;
+vec3 seaColor(vec3 original,float depth,float variation){
+  if(styleId>.5){
+    float shelf=exp(-max(depth,0.)*10.);
+    vec3 blue=mix(vec3(.006,.045,.24),vec3(.008,.33,.74),shelf);
+    return mix(blue,vec3(.045,.91,.83),smoothstep(.48,.99,shelf+.13*variation));
+  }
+  if(styleId<-.5){
+    return mix(vec3(.034,.12,.19),vec3(.14,.37,.42),exp(-max(depth,0.)*23.));
+  }
+  return original;
+}
+vec3 exposedRock(vec3 ground,float elevation,float detail){
+  float rock=smoothstep(.04,.31,elevation+.24*detail);
+  return mix(ground,vec3(.76,.415,.205)*(.9+.48*detail),rock*.82);
+}
+`;
 
 const vertexShader=`
 varying vec3 sphere, worldNormal, viewDir, sun;
@@ -27,6 +50,7 @@ void main(){
 }`;
 
 const fragmentShader=`
+${shoreline}
 varying vec3 sphere,worldNormal,viewDir,sun;
 uniform vec3 lowland,highland,air;
 uniform sampler2D atlas;
@@ -84,7 +108,10 @@ void main(){
     float coast=height-(water-.5)*.67;
     float land=smoothstep(-.004,.008,coast);
     vec3 ocean=mix(vec3(.018,.083,.194),vec3(.036,.40,.48),exp(min(0.,coast)*15.));
+    ocean=seaColor(ocean,-coast,ridge);
+    if(styleId<-.5)color=exposedRock(color,coast,ridge);
     float ice=smoothstep(.78,.97,latitude+.19*ridge+.11*height);
+    if(styleId>.5)ice*=.16;
     if(kind>.5)ice=smoothstep(-.37,.19,height+latitude*.53);
     color=mix(ocean,color,land);
     color=mix(color,vec3(.82,.93,.97)*(.9+.28*detail),ice);
@@ -109,7 +136,7 @@ void main(){
     float weather=rock(q*1.38);
     float vapour=rock(q*vec3(2.,4.,2.)+.54*weather);
     float w=weather+.45*vapour+.18*rock(q*10.+vapour*.4);
-    clouds=smoothstep(.035,.49,w)*cloudiness;
+    clouds=smoothstep(.035,.49,w)*cloudiness*(styleId>.5?.54:styleId<-.5?.73:1.);
     color*=1.-.4*smoothstep(.04,.27,w);
     color=mix(color,vec3(.98,.985,1.),clouds);
   }
@@ -124,7 +151,7 @@ export function planetMesh(planet,size,atlas){
   const [a,b,c,kind]=biomes[planet.type]||biomes.Tellurique;
   const uniform=value=>({value});
   const material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{
-    moonCount:uniform(0),moons:uniform(Array.from({length:4},()=>new T.Vector4())),
+    styleId:uniform(surfaceStyle(planet.type)),moonCount:uniform(0),moons:uniform(Array.from({length:4},()=>new T.Vector4())),
     atlas:uniform(atlas),clock,quality:uniform(0),kind:uniform(kind),
     seed:uniform(new T.Vector2((planet.seed%727)/727,(planet.seed%857)/857)),
     lowland:uniform(new T.Color(a)),highland:uniform(new T.Color(b)),air:uniform(new T.Color(c)),

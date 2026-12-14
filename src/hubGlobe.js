@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {biomes} from './planetSurface';
+import {biomes,shoreline,surfaceStyle} from './planetSurface';
 
 // The north pole is row zero. Quantize signed height relative to the playable shoreline.
 export function heightTexture(field){
@@ -29,7 +29,7 @@ varying vec2 coord;
 uniform vec3 sunlight,air;
 uniform float density;
 `;
-const surface=shared+`
+const surface=shared+shoreline+`
 uniform sampler2D atlas,terrain;
 uniform vec3 lowland,highland;
 uniform float time,kind,clouds,settled;
@@ -57,10 +57,13 @@ void main(){
   if(kind<1.5){
     float snow=smoothstep(.78,.97,abs(p.y)+.11*b+.07*c+.28*peak);
     vec3 ocean=mix(vec3(.014,.092,.235),vec3(.035,.56,.64),exp(min(0.,h)*27.));
+    ocean=seaColor(ocean,-h,b);
+    if(styleId>.5)snow*=.16;
+    if(styleId<-.5)base=exposedRock(base,peak,b);
     ocean*=1.+.42*a+.19*b+.09*c;
     if(kind<.5){
-      base=mix(base,vec3(.42,.39,.33),smoothstep(.32,.54,peak));
-      base=mix(base,vec3(.9,.91,.89),smoothstep(.47,.65,peak));
+      base=mix(base,styleId<-.5?vec3(.53,.355,.245):vec3(.42,.39,.33),smoothstep(.32,.54,peak));
+      base=mix(base,vec3(.9,.91,.89),smoothstep(.47,.65,peak)*(styleId>.5?.25:1.));
       base=mix(base,vec3(.79,.71,.46),.75*exp(-abs(h)*112.));
     }else{
       ocean=mix(ocean,vec3(.38,.76,.9),.43);
@@ -101,7 +104,7 @@ void main(){
   float swirl=noise3d(flow*.93,fw);
   float warp=noise3d(flow*2.1+swirl*.37,fw);
   float weather=swirl+.74*warp+.46*noise3d(flow*7.+warp*.34,fw)+.22*noise3d(flow*28.+warp*.23,fw);
-  float cover=smoothstep(.135,.475,weather)*clouds;
+  float cover=smoothstep(.135,.475,weather)*clouds*(styleId>.5?.54:styleId<-.5?.73:1.);
   lit=mix(lit+emission,vec3(.92,.97,1.)*(.085+pow(max(0.,day+.055),.63)),cover);
   float rim=pow(1.-mu,3.);
   lit+=air*(.036+1.06*rim)*(.14+smoothstep(-.48,.65,day))*density;
@@ -112,7 +115,7 @@ export function hubGlobe(planet,field,atlas,sunlight){
   const [lo,hi,tint,kind]=biomes[planet.type]||biomes.Tellurique;
   const terrain=heightTexture(field);
   const uniforms={};
-  const values={sunlight,atlas,terrain,kind,time:0,lowland:new T.Color(lo),highland:new T.Color(hi),
+  const values={styleId:surfaceStyle(planet.type),sunlight,atlas,terrain,kind,time:0,lowland:new T.Color(lo),highland:new T.Color(hi),
     air:new T.Color(tint),density:planet.atmos==='Aucune'?.12:1,settled:planet.isWild?0:1,
     clouds:kind===4||planet.atmos==='Aucune'?0:Math.min(.94,planet.clouds*1.6),
     salt:new T.Vector2((planet.seed%727)/727,(planet.seed%857)/857)};
