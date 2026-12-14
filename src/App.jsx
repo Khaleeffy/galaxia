@@ -1,3 +1,4 @@
+import Profile from './Profile';
 import FlightUI from './FlightUI';
 import {pilot,fly,stop,manual,syncAngles,selectWorld} from './pilot';
 import {flightView} from './flightView';
@@ -9372,7 +9373,7 @@ function PlayerAvatar({name,state,size=34,onClick,showGlow}){
   if(showGlow&&shadows.length===0)shadows.push("0 0 12px "+col+"aa, inset 0 0 8px "+col+"22");
   else if(shadows.length===0)shadows.push("0 0 6px "+col+"44");
   return(
-    <AvatarTag onClick={onClick} style={{
+    <AvatarTag aria-label={onClick?"Ouvrir le profil":undefined} onClick={onClick} style={{
       width:size,height:size,
       borderRadius:"50%",
       border:borderStyle.border,
@@ -9535,227 +9536,42 @@ function EmpireModal({userId,planets,natalIdx,activePlanetIdx,onSwitch,onClose,i
   );
 }
 
-function ProfileModal({user,state,onStateChange,onClose}){
-  const [size,setSize]=useState(()=>{const vv=window.visualViewport;return{w:vv?vv.width:window.innerWidth,h:vv?vv.height:window.innerHeight};});
-  useEffect(()=>{
-    const on=()=>{const vv=window.visualViewport;setSize({w:vv?vv.width:window.innerWidth,h:vv?vv.height:window.innerHeight});};
-    window.addEventListener("resize",on);
-    if(window.visualViewport)window.visualViewport.addEventListener("resize",on);
-    return()=>{window.removeEventListener("resize",on);if(window.visualViewport)window.visualViewport.removeEventListener("resize",on);};
-  },[]);
-  const [tab,setTab]=useState("overview");
-  const [quoteDraft,setQuoteDraft]=useState("");
-  const [lockedItem,setLockedItem]=useState(null);
-  const profile=getProfile(state,user.name);
-  useEffect(()=>{setQuoteDraft(profile.quote||"");},[profile.quote]);
-  const col=getColorHex(profile.colorId);
-  const banner=getBannerGradient(profile.bannerId);
-  const titles=state&&state.titles||[];
-  const bb=getBranchBonus(state);
-  const missionsDone=(state&&state.missionsClaimed||[]).length;
-  const missionsTotal=MISSIONS.length;
-  const buildingsTotal=state&&state.buildings?Object.values(state.buildings).reduce((a,b)=>a+b,0):0;
-  const shipsTotal=state&&state.ships?Object.values(state.ships).reduce((a,b)=>a+b,0):0;
-  const planetsVisited=(state&&state.missionFlags&&state.missionFlags.visitedPlanetCount)||0;
-  const updateProfile=(changes)=>{
-    if(!onStateChange)return;
-    const newProfile={...profile,...changes};
-    onStateChange({...state,profile:newProfile});
+const profileCatalog=[
+  ['color','colorId','Couleur du pseudo',PROFILE_COLORS],
+  ['banner','bannerId','Bannière',PROFILE_BANNERS],
+  ['content','avatarContent','Avatar',AVATAR_CONTENTS],
+  ['background','avatarBg','Fond de l’avatar',AVATAR_BACKGROUNDS],
+  ['border','avatarBorder','Bordure',AVATAR_BORDERS],
+  ['effect','avatarEffect','Effet',AVATAR_EFFECTS],
+  ['quote','quote','Devise',[]]
+];
+function ProfileModal({user,state,planets,idx,lp,onStateChange,onClose}){
+  const planet=planets[idx];
+  const power=playerPower(state,planet);
+  const ids=JSON.stringify(lp.map(({idx,id})=>[idx,id]));
+  const rivals=useMemo(()=>{
+    const slots=new Map(JSON.parse(ids));
+    return planets.flatMap((world,i)=>{
+      if(world.isWild||i===idx||!slots.has(i))return [];
+      const other=loadGS(slots.get(i));
+      return [{i,score:other?playerPower(other,world):0}];
+    });
+  },[ids,planets,idx]);
+  const total=items=>Object.values(items||{}).reduce((a,b)=>a+b,0);
+  const stats={
+    power,players:rivals.length+1,rank:1+rivals.filter(r=>r.score>power||(r.score===power&&r.i<idx)).length,
+    buildings:total(state.buildings),ships:total(state.ships),branch:getBranchBonus(state)?.name,
+    done:state.missionsClaimed?.length||0,missions:MISSIONS.length,
+    visited:state.missionFlags?.visitedPlanetCount||0,worlds:planets.length-1
   };
-  return(<div onClick={onClose} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:700,background:"rgba(0,5,15,0.88)",backdropFilter:"blur(10px)",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"monospace",overflow:"auto",padding:12}}>
-    <div onClick={e=>e.stopPropagation()} style={{width:580,maxWidth:"100%",maxHeight:"96vh",overflow:"auto",WebkitOverflowScrolling:"touch",background:"linear-gradient(160deg,#07101f,#0a1628)",border:"1px solid #1a3050",borderRadius:14,fontFamily:"monospace",color:"#9abcd8",boxShadow:"0 0 60px rgba(0,20,80,0.9)"}}>
-      {/* Banner with avatar + name + title all inside */}
-      <div style={{position:"relative",minHeight:100,borderRadius:"14px 14px 0 0",overflow:"hidden"}}>
-        {/* Banner background with decorations */}
-        <div style={{position:"absolute",inset:0,background:banner}}>
-          <div style={{position:"absolute",inset:0,background:"radial-gradient(circle at 20% 30%,rgba(255,255,255,0.15),transparent 60%),radial-gradient(circle at 80% 60%,rgba(255,255,255,0.1),transparent 50%)"}}/>
-          {/* Bottom fade for readability */}
-          <div style={{position:"absolute",left:0,right:0,bottom:0,height:"70%",background:"linear-gradient(180deg,transparent,rgba(0,0,0,0.5))"}}/>
-        </div>
-        {/* Close button */}
-        <button onClick={onClose} style={{position:"absolute",top:10,right:10,background:"rgba(0,0,0,0.4)",border:"1px solid rgba(255,255,255,0.3)",color:"#fff",cursor:"pointer",fontSize:11,padding:"4px 10px",borderRadius:4,fontFamily:"monospace",letterSpacing:2,zIndex:10}}>{"FERMER ×"}</button>
-        {/* Avatar + info row */}
-        <div style={{position:"relative",display:"flex",alignItems:"center",gap:14,padding:"14px 16px",zIndex:2}}>
-          <div style={{flexShrink:0}}>
-            <PlayerAvatar name={user.name} state={state} size={64} showGlow={true}/>
-          </div>
-          <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:16,color:"#fff",fontWeight:"bold",letterSpacing:2,marginBottom:4,textShadow:"0 1px 4px rgba(0,0,0,0.8)"}}>{user.name}</div>
-            <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
-              <span style={{fontSize:9,color:"#fff",padding:"2px 7px",borderRadius:3,background:col+"44",border:"1px solid "+col+"88",letterSpacing:1.2,fontWeight:"bold",textShadow:"0 1px 2px rgba(0,0,0,0.6)"}}>{"🏆 "+(profile.activeTitle||"Commandant")}</span>
-              {bb&&<span style={{fontSize:9,color:"#fff",padding:"2px 7px",borderRadius:3,background:bb.color+"44",border:"1px solid "+bb.color+"88",letterSpacing:1.2,fontWeight:"bold",textShadow:"0 1px 2px rgba(0,0,0,0.6)"}}>{bb.icon+" "+bb.name}</span>}
-            </div>
-            {profile.quote&&<div style={{fontSize:9,color:"#e8f0ff",fontStyle:"italic",marginTop:6,textShadow:"0 1px 2px rgba(0,0,0,0.6)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{"« "+profile.quote+" »"}</div>}
-          </div>
-        </div>
-      </div>
-      {/* Tabs */}
-      <div style={{display:"flex",borderBottom:"1px solid #1a3050",background:"rgba(4,10,22,0.85)"}}>
-        {[{id:"overview",i:"📊",l:"APERÇU"},{id:"titles",i:"🏆",l:"TITRES"},{id:"custom",i:"🎨",l:"PERSONNALISER"}].map(t=>{
-          const active=tab===t.id;
-          return(
-            <button key={t.id} onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setTab(t.id);}} style={{flex:1,padding:"10px 8px",background:active?"linear-gradient(180deg,rgba(30,70,120,0.4),rgba(20,40,80,0.2))":"transparent",border:"none",borderBottom:"2px solid "+(active?col:"transparent"),color:active?"#c8e0ff":"#6a8ab0",fontSize:9,fontFamily:"monospace",letterSpacing:1.5,fontWeight:active?"bold":"normal",cursor:"pointer",transition:"all 0.15s"}}>
-              <span style={{marginRight:5}}>{t.i}</span>{t.l}
-            </button>
-          );
-        })}
-      </div>
-      {/* Content */}
-      <div style={{padding:"18px 24px 24px"}}>
-        {tab==="overview"&&(
-          <div>
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:10}}>STATISTIQUES DE L'EMPIRE</div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-              {[
-                {l:"Missions accomplies",v:missionsDone+" / "+missionsTotal,i:"📋"},
-                {l:"Titres débloqués",v:titles.length,i:"🏆"},
-                {l:"Bâtiments",v:buildingsTotal,i:"🏗️"},
-                {l:"Flotte",v:shipsTotal,i:"🚀"},
-                {l:"Planètes visitées",v:planetsVisited,i:"🌠"},
-                {l:"Spécialisation",v:bb?bb.name:"Aucune",i:bb?bb.icon:"⚜️"},
-              ].map((s,i)=>(
-                <div key={i} style={{padding:"10px 12px",borderRadius:8,background:"rgba(8,16,32,0.6)",border:"1px solid #1a3050"}}>
-                  <div style={{fontSize:8,color:"#5a7aa0",letterSpacing:1.5,marginBottom:3}}>{s.i+" "+(s&&s.l?s.l:"?").toUpperCase()}</div>
-                  <div style={{fontSize:14,color:"#c8e0ff",fontWeight:"bold",fontFamily:"'Share Tech Mono',monospace"}}>{s.v}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {tab==="titles"&&(
-          <div>
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:10}}>{"TITRES DÉBLOQUÉS ("+titles.length+") — Clique pour l'équiper"}</div>
-            {titles.length===0?(
-              <div style={{textAlign:"center",padding:"30px 20px",color:"#5a7aa0"}}>
-                <div style={{fontSize:32,marginBottom:10}}>🔒</div>
-                <div style={{fontSize:10,letterSpacing:1}}>{"Aucun titre débloqué pour l'instant."}</div>
-                <div style={{fontSize:9,color:"#3a5a80",marginTop:6}}>{"Accomplis des missions pour gagner des titres prestigieux."}</div>
-              </div>
-            ):(
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
-                {["Commandant",...titles].map(t=>{
-                  const isActive=profile.activeTitle===t;
-                  const isDefault=t==="Commandant";
-                  return(
-                    <button key={t} onClick={()=>updateProfile({activeTitle:t})} style={{padding:"8px 10px",borderRadius:7,background:isActive?col+"33":"rgba(8,16,30,0.6)",border:"1px solid "+(isActive?col:"#0d2035"),color:isActive?"#fff":"#9abcd8",fontSize:10,cursor:"pointer",fontFamily:"monospace",letterSpacing:1,textAlign:"left",transition:"all 0.15s"}}>
-                      <div style={{fontSize:8,color:isActive?col:"#5a7aa0",marginBottom:2}}>{isActive?"★ ÉQUIPÉ":isDefault?"★ PAR DÉFAUT":"✓ DÉBLOQUÉ"}</div>
-                      <div style={{fontWeight:"bold"}}>{"🏆 "+t}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-        {tab==="custom"&&(
-          <div>
-            {/* Live preview */}
-            <div style={{display:"flex",justifyContent:"center",marginBottom:16,padding:"12px 0",background:"rgba(8,16,30,0.5)",borderRadius:8,border:"1px solid #0d2035"}}>
-              <PlayerAvatar name={user.name} state={state} size={72}/>
-            </div>
-            {/* COLORS */}
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:8}}>COULEUR DE SIGNATURE</div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,marginBottom:16}}>
-              {PROFILE_COLORS.map(c=>{
-                const sel=profile.colorId===c.id;
-                const unlocked=isCosmeticUnlocked(state,"color",c.id);
-                return(
-                  <button key={c.id} onClick={()=>{if(unlocked)updateProfile({colorId:c.id});else setLockedItem({category:"color",itemId:c.id});}} style={{padding:"10px 6px",borderRadius:7,background:sel?c.c+"33":"rgba(8,16,30,0.6)",border:"2px solid "+(sel?c.c:"#0d2035"),color:sel?"#fff":unlocked?"#9abcd8":"#3a5a80",fontSize:8,cursor:"pointer",fontFamily:"monospace",letterSpacing:1,textAlign:"center",transition:"all 0.15s",opacity:unlocked?1:0.55,position:"relative"}}>
-                    <div style={{width:20,height:20,borderRadius:"50%",background:c.c,margin:"0 auto 4px",boxShadow:"0 0 6px "+c.c+"88"}}/>
-                    <div>{(c&&c.name||"?").toUpperCase()}</div>
-                    {!unlocked&&<div style={{position:"absolute",top:4,right:4,fontSize:10}}>{"🔒"}</div>}
-                  </button>
-                );
-              })}
-            </div>
-            {/* BANNERS */}
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:8}}>BANNIÈRE DE PROFIL</div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:16}}>
-              {PROFILE_BANNERS.map(b=>{
-                const sel=profile.bannerId===b.id;
-                const unlocked=isCosmeticUnlocked(state,"banner",b.id);
-                return(
-                  <button key={b.id} onClick={()=>{if(unlocked)updateProfile({bannerId:b.id});else setLockedItem({category:"banner",itemId:b.id});}} style={{padding:0,borderRadius:7,border:"2px solid "+(sel?col:"#0d2035"),cursor:"pointer",overflow:"hidden",transition:"all 0.15s",textAlign:"center",opacity:unlocked?1:0.55,position:"relative"}}>
-                    <div style={{height:44,background:b.g,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:9,fontFamily:"monospace",letterSpacing:2,fontWeight:"bold",textShadow:"0 1px 3px rgba(0,0,0,0.8)"}}>{sel?"★ "+(b&&b.name?b.name:"?").toUpperCase():(b&&b.name?b.name:"?").toUpperCase()}</div>
-                    {!unlocked&&<div style={{position:"absolute",top:6,right:8,fontSize:12}}>{"🔒"}</div>}
-                  </button>
-                );
-              })}
-            </div>
-            {/* AVATAR CONTENT */}
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:8}}>CONTENU DE L'AVATAR</div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:5,marginBottom:16}}>
-              {AVATAR_CONTENTS.map(c=>{
-                const sel=profile.avatarContent===c.id;
-                const unlocked=isCosmeticUnlocked(state,"content",c.id);
-                const preview=c.id==="initials"?getInitials(user.name):c.id==="branch"?(getBranchBonus(state)?getBranchBonus(state).icon:"⚜️"):c.display;
-                return(
-                  <button key={c.id} onClick={()=>{if(unlocked)updateProfile({avatarContent:c.id});else setLockedItem({category:"content",itemId:c.id});}} title={c.name} style={{padding:"8px 4px",borderRadius:7,background:sel?col+"33":"rgba(8,16,30,0.6)",border:"2px solid "+(sel?col:"#0d2035"),cursor:"pointer",fontSize:18,lineHeight:1,transition:"all 0.15s",opacity:unlocked?1:0.55,position:"relative",color:sel?"#fff":"#9abcd8",fontFamily:"'Share Tech Mono',monospace",fontWeight:"bold"}}>
-                    {preview}
-                    {!unlocked&&<div style={{position:"absolute",top:2,right:2,fontSize:8}}>{"🔒"}</div>}
-                  </button>
-                );
-              })}
-            </div>
-            {/* AVATAR BACKGROUND */}
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:8}}>FOND</div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,marginBottom:16}}>
-              {AVATAR_BACKGROUNDS.map(b=>{
-                const sel=profile.avatarBg===b.id;
-                const unlocked=isCosmeticUnlocked(state,"background",b.id);
-                return(
-                  <button key={b.id} onClick={()=>{if(unlocked)updateProfile({avatarBg:b.id});else setLockedItem({category:"background",itemId:b.id});}} style={{padding:"8px 6px",borderRadius:7,background:sel?col+"33":"rgba(8,16,30,0.6)",border:"2px solid "+(sel?col:"#0d2035"),color:sel?"#fff":unlocked?"#9abcd8":"#3a5a80",fontSize:8,cursor:"pointer",fontFamily:"monospace",letterSpacing:1,textAlign:"center",transition:"all 0.15s",opacity:unlocked?1:0.55,position:"relative"}}>
-                    <div style={{width:22,height:22,borderRadius:"50%",background:b.style(col),margin:"0 auto 4px",border:"1px solid "+col}}/>
-                    <div>{(b&&b.name||"?").toUpperCase()}</div>
-                    {!unlocked&&<div style={{position:"absolute",top:4,right:4,fontSize:10}}>{"🔒"}</div>}
-                  </button>
-                );
-              })}
-            </div>
-            {/* AVATAR BORDER */}
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:8}}>BORDURE</div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,marginBottom:16}}>
-              {AVATAR_BORDERS.map(b=>{
-                const sel=profile.avatarBorder===b.id;
-                const unlocked=isCosmeticUnlocked(state,"border",b.id);
-                return(
-                  <button key={b.id} onClick={()=>{if(unlocked)updateProfile({avatarBorder:b.id});else setLockedItem({category:"border",itemId:b.id});}} style={{padding:"8px 6px",borderRadius:7,background:sel?col+"33":"rgba(8,16,30,0.6)",border:"2px solid "+(sel?col:"#0d2035"),color:sel?"#fff":unlocked?"#9abcd8":"#3a5a80",fontSize:8,cursor:"pointer",fontFamily:"monospace",letterSpacing:1,textAlign:"center",transition:"all 0.15s",opacity:unlocked?1:0.55,position:"relative"}}>
-                    <div style={{width:22,height:22,borderRadius:"50%",background:col+"22",margin:"0 auto 4px",border:b.cssBorder(col),boxShadow:b.extraShadow?b.extraShadow(col):""}}/>
-                    <div>{(b&&b.name||"?").toUpperCase()}</div>
-                    {!unlocked&&<div style={{position:"absolute",top:4,right:4,fontSize:10}}>{"🔒"}</div>}
-                  </button>
-                );
-              })}
-            </div>
-            {/* AVATAR EFFECT */}
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:8}}>EFFET</div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,marginBottom:16}}>
-              {AVATAR_EFFECTS.map(e=>{
-                const sel=profile.avatarEffect===e.id;
-                const unlocked=isCosmeticUnlocked(state,"effect",e.id);
-                return(
-                  <button key={e.id} onClick={()=>{if(unlocked)updateProfile({avatarEffect:e.id});else setLockedItem({category:"effect",itemId:e.id});}} style={{padding:"8px 6px",borderRadius:7,background:sel?col+"33":"rgba(8,16,30,0.6)",border:"2px solid "+(sel?col:"#0d2035"),color:sel?"#fff":unlocked?"#9abcd8":"#3a5a80",fontSize:8,cursor:"pointer",fontFamily:"monospace",letterSpacing:1,textAlign:"center",transition:"all 0.15s",opacity:unlocked?1:0.55,position:"relative"}}>
-                    <div>{(e&&e.name||"?").toUpperCase()}</div>
-                    {!unlocked&&<div style={{position:"absolute",top:4,right:4,fontSize:10}}>{"🔒"}</div>}
-                  </button>
-                );
-              })}
-            </div>
-            {/* QUOTE */}
-            <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:8}}>{"CITATION PERSONNELLE (max 80 car.)"}</div>
-            <div style={{display:"flex",gap:6,marginBottom:6}}>
-              <input type="text" maxLength={80} value={quoteDraft} onChange={e=>setQuoteDraft(e.target.value)} placeholder="Pour l'empire galactique..." style={{flex:1,padding:"8px 10px",borderRadius:6,background:"rgba(8,16,30,0.8)",border:"1px solid #1a3050",color:"#c8e0ff",fontSize:16,fontFamily:"monospace",outline:"none"}}/>
-              <button onClick={()=>updateProfile({quote:quoteDraft})} disabled={quoteDraft===profile.quote} style={{padding:"8px 14px",borderRadius:6,background:quoteDraft!==profile.quote?"linear-gradient(180deg,"+col+"66,"+col+"33)":"rgba(8,16,30,0.6)",border:"1px solid "+(quoteDraft!==profile.quote?col:"#0d2035"),color:quoteDraft!==profile.quote?"#fff":"#3a5a80",fontSize:9,cursor:quoteDraft!==profile.quote?"pointer":"not-allowed",fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold"}}>{"SAUVER"}</button>
-            </div>
-            <div style={{fontSize:8,color:"#3a5a80",textAlign:"right"}}>{quoteDraft.length+"/80"}</div>
-          </div>
-        )}
-      </div>
-      {lockedItem&&<LockedCosmeticModal item={lockedItem} onClose={()=>setLockedItem(null)}/>}
-    </div>
-  </div>);
+  return <Profile user={user} planet={planet} state={state} stats={stats} catalog={profileCatalog}
+    awards={MISSIONS.filter(m=>m.reward?.title)} close={onClose} profile={getProfile(state,user.name)}
+    save={profile=>onStateChange({...state,profile})}
+    paint={p=>({color:getColorHex(p.colorId),banner:getBannerGradient(p.bannerId)})}
+    avatar={(profile,size)=><PlayerAvatar name={user.name} state={{...state,profile}} size={size} showGlow={size>40}/>}
+    locked={(category,id)=>!isCosmeticUnlocked(state,category,id)}
+    unlockInfo={(item,close)=><LockedCosmeticModal item={item} onClose={close}/>}/>;
 }
-
 
 function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
   const localMemory=useRef({});
@@ -12626,7 +12442,7 @@ function Dash({user,onOut}){
         const profState=activePlanetIdx===null?myState:loadGS(user.id);
         if(!profState)return null;
         const profStateChange=(ns)=>{saveGS(user.id,ns);if(activePlanetIdx===null)setMyState(ns);};
-        return(<ProfileModal user={user} state={profState} onStateChange={profStateChange} onClose={()=>setShowProfile(false)}/>);
+        return(<ProfileModal planets={planets} idx={idx} lp={lp} user={user} state={profState} onStateChange={profStateChange} onClose={()=>setShowProfile(false)}/>);
       })()}
       {viewer&&(()=>{
         // Load natal state fresh for colonization context (works even when viewing a colony)
@@ -12692,7 +12508,7 @@ function Dash({user,onOut}){
       </div>}
       <div className={"gx-pages "+(tab==="galaxy"?"map":"lists")}>
           <div hidden={tab!=="galaxy"} style={galaxyFS?{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:200,background:"#000005"}:{flex:1,overflow:"hidden",position:"relative"}}>
-            {renderer?<GalaxyMap3D renderer={renderer} active={tab==="galaxy"&&!explorationMode&&!viewer&&!combatData} planets={planets} playerIdx={idx} myColonyIndices={colonyIndices} onSelect={pick} gSeed={gSeed}/>
+            {renderer?<GalaxyMap3D renderer={renderer} active={tab==="galaxy"&&!showProfile&&!explorationMode&&!viewer&&!combatData} planets={planets} playerIdx={idx} myColonyIndices={colonyIndices} onSelect={pick} gSeed={gSeed}/>
               :<div role="status">{renderer===false?"WebGL indisponible. Relance Galaxia pour réessayer.":"Chargement de la galaxie…"}</div>
             }
             <button className="gx-tool maximize" aria-label={galaxyFS?"Réduire":"Agrandir"} onClick={()=>setGalaxyFS(f=>!f)}><Icon name={galaxyFS?"close":"expand"}/></button>

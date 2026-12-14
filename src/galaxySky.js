@@ -13,7 +13,7 @@ export function intensity(distance) {
 }
 
 // Tileable, band-limited noise. Built once on the CPU, sampled on the GPU.
-function noiseMap(T) {
+export function noiseMap(T) {
   const n = 512, values = new Float32Array(n*n);
   let seed = 1729;
   for (let k=4; k<=256; k*=2) {
