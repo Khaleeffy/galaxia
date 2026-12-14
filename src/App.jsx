@@ -1,3 +1,5 @@
+import PlanetBonusesModal from './PlanetBonuses';
+import {PLANET_PASSIVE_BONUS,adjustedBonus,resources,percent} from './bonuses';
 import Profile from './Profile';
 import FlightUI from './FlightUI';
 import {pilot,fly,stop,manual,syncAngles,selectWorld} from './pilot';
@@ -388,15 +390,6 @@ const ZONE_POOL={
   Forestière: ["forest","forest","forest","plain","mountain","coast","swamp","forest"],
 };
 // Passive bonuses per planet type (applied globally, not per-zone)
-const PLANET_PASSIVE_BONUS={
-  Tellurique: {label:"Équilibrée",    metal:0.10,crystal:0.10,deut:0.10},
-  Gazeuse:    {label:"Énergie +30%",  energy:0.30},
-  Glaciale:   {label:"Deut +25%",     deut:0.25},
-  Désertique: {label:"Énergie +20%",  energy:0.20},
-  Océanique:  {label:"Deut +20%",     deut:0.20},
-  Volcanique: {label:"Métal +15%",    metal:0.15},
-  Forestière: {label:"Cristal +20%",  crystal:0.20},
-};
 const ZONE_NAMES_BY_TYPE={
   plain:    ["Plaine d'Argos","Steppe de Veyrin","Prairies de Sol","Vallée d'Oren","Champs de Karn"],
   forest:   ["Forêt de Ceth","Bois de Thalos","Sylve d'Auryn","Taïga de Vren","Grand Bois"],
@@ -2737,34 +2730,7 @@ const habMultiplier=p=>{
     default:return 1.00;
   }
 };
-// Bonus multiplier: harder planets give a stronger passive bonus (risk/reward).
-// Paradisiaque=0.75x, Habitable=1x, Marginale=1.2x, Hostile=1.45x, Inhospitalier=1.75x
-const habBonusMultiplier=p=>{
-  if(!p)return 1;
-  const h=habOf(p);
-  switch(h.l){
-    case"Paradisiaque":return 0.75;
-    case"Habitable":return 1.00;
-    case"Marginale":return 1.20;
-    case"Hostile":return 1.45;
-    case"Inhospitalier":return 1.75;
-    default:return 1.00;
-  }
-};
-// Returns the passive bonus values already adjusted for habitability.
-// Takes the planet object (needs type + attributes for habOf).
-const getPassiveBonus=p=>{
-  if(!p||!p.type)return null;
-  const base=PLANET_PASSIVE_BONUS[p.type];
-  if(!base)return null;
-  const m=habBonusMultiplier(p);
-  const out={label:base.label};
-  Object.keys(base).forEach(k=>{
-    if(k==="label")return;
-    out[k]=base[k]*m;
-  });
-  return out;
-};
+const getPassiveBonus=p=>p?.type?adjustedBonus(p.type,habOf(p).l):null;
 const bCost=(b,lv,planet,state)=>{
   const m=habMultiplier(planet);
   const bb=getBranchBonus(state);
@@ -9941,84 +9907,6 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
 }
 
 
-function PlanetBonusesModal({currentType,onClose}){
-  const [size,setSize]=useState(()=>{const vv=window.visualViewport;return{w:vv?vv.width:window.innerWidth,h:vv?vv.height:window.innerHeight};});
-  useEffect(()=>{
-    const on=()=>{const vv=window.visualViewport;setSize({w:vv?vv.width:window.innerWidth,h:vv?vv.height:window.innerHeight});};
-    window.addEventListener("resize",on);
-    if(window.visualViewport)window.visualViewport.addEventListener("resize",on);
-    return()=>{window.removeEventListener("resize",on);if(window.visualViewport)window.visualViewport.removeEventListener("resize",on);};
-  },[]);
-  const W=size.w,H=size.h,isLandscape=W>=H;
-  // Icon + color + description for each planet type
-  const PLANET_META={
-    Tellurique:{icon:"🌍",col:"#6aaa6a",desc:"Équilibrée sur toutes les ressources"},
-    Gazeuse:{icon:"🪐",col:"#c89868",desc:"Atmosphère riche en énergie"},
-    Glaciale:{icon:"❄️",col:"#88b8d8",desc:"Glace et gaz rares, idéale pour le deutérium"},
-    Désertique:{icon:"🏜️",col:"#d8b058",desc:"Ensoleillement maximal"},
-    Océanique:{icon:"🌊",col:"#4da8d4",desc:"Vastes étendues d'eau riches en deutérium"},
-    Volcanique:{icon:"🌋",col:"#e85830",desc:"Sous-sol riche en minerais"},
-    Forestière:{icon:"🌲",col:"#3a8a40",desc:"Biosphère dense en cristaux organiques"}
-  };
-  const RES_ICON={metal:"⛏",crystal:"💎",deut:"⚗",energy:"⚡"};
-  const RES_LABEL={metal:"Métal",crystal:"Cristal",deut:"Deutérium",energy:"Énergie"};
-  const types=Object.keys(PLANET_PASSIVE_BONUS);
-  const cols=isLandscape?3:2;
-  return(<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:600,background:"rgba(0,5,15,0.92)",backdropFilter:"blur(10px)",display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden"}}>
-    {/* Header */}
-    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 18px",borderBottom:"1px solid #1a4060",background:"rgba(8,16,30,0.9)"}}>
-      <div style={{display:"flex",alignItems:"center",gap:12}}>
-        <span style={{fontSize:18,color:"#e8c878"}}>✦</span>
-        <div>
-          <div style={{fontSize:13,color:"#c8e0ff",fontWeight:"bold",letterSpacing:2}}>BONUS PLANÉTAIRES</div>
-          <div style={{fontSize:8,color:"#6a8ab0",letterSpacing:1.5,marginTop:2}}>{"// "+types.length+" TYPES DE PLANÈTES"}</div>
-        </div>
-      </div>
-      <button onClick={onClose} style={{background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#9abcd8",cursor:"pointer",fontSize:11,padding:"6px 14px",borderRadius:4,fontFamily:"monospace",letterSpacing:2}}>{"FERMER ×"}</button>
-    </div>
-    {/* Content */}
-    <div style={{flex:1,overflow:"auto",WebkitOverflowScrolling:"touch",padding:"14px 16px 20px"}}>
-      <div style={{fontSize:10,color:"#8aa8cc",lineHeight:1.5,marginBottom:14,padding:"10px 12px",background:"rgba(10,25,50,0.5)",border:"1px solid rgba(40,80,130,0.3)",borderRadius:6,fontStyle:"italic"}}>
-        Chaque planète applique un bonus passif à vos productions globales. Les valeurs ci-dessous sont la <b>base</b> ; ce bonus est multiplié par un facteur selon l'habitabilité de la planète : <b>×0.75</b> Paradisiaque · <b>×1.0</b> Habitable · <b>×1.20</b> Marginale · <b>×1.45</b> Hostile · <b>×1.75</b> Inhospitalier. Les planètes difficiles récompensent davantage !
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat("+cols+",1fr)",gap:10}}>
-        {types.map(type=>{
-          const b=PLANET_PASSIVE_BONUS[type];
-          const meta=PLANET_META[type]||{icon:"◆",col:"#7a9aa0",desc:""};
-          const isCurrent=type===currentType;
-          // Extract all bonus entries (exclude "label" key)
-          const bonuses=Object.keys(b).filter(k=>k!=="label");
-          return(<div key={type} style={{
-            position:"relative",
-            padding:"14px 13px 13px",
-            background:isCurrent?"linear-gradient(160deg,rgba(40,70,20,0.55),rgba(20,40,10,0.7))":"linear-gradient(160deg,rgba(15,30,55,0.7),rgba(10,20,40,0.8))",
-            border:"1px solid "+(isCurrent?"#66cc66":meta.col+"55"),
-            borderRadius:8,
-            boxShadow:isCurrent?"0 0 18px rgba(102,204,102,0.35)":"none"
-          }}>
-            {isCurrent&&<div style={{position:"absolute",top:-8,right:8,fontSize:8,background:"#44aa66",color:"#fff",padding:"2px 8px",borderRadius:3,fontWeight:"bold",letterSpacing:1.5}}>★ ACTUELLE</div>}
-            <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
-              <span style={{fontSize:28,filter:"drop-shadow(0 0 6px "+meta.col+"55)"}}>{meta.icon}</span>
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:12,color:meta.col,fontWeight:"bold",letterSpacing:1.5}}>{(type||"?").toUpperCase()}</div>
-                <div style={{fontSize:8,color:"#7a9ac0",marginTop:2,lineHeight:1.3,fontStyle:"italic"}}>{meta.desc}</div>
-              </div>
-            </div>
-            <div style={{paddingTop:8,borderTop:"1px dashed rgba(60,100,150,0.3)"}}>
-              {bonuses.map(k=>(
-                <div key={k} style={{display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:10,padding:"3px 0"}}>
-                  <span style={{color:"#9abcd8"}}>{(RES_ICON[k]||"+")+" "+(RES_LABEL[k]||k)}</span>
-                  <span style={{color:"#9adda0",fontWeight:"bold"}}>{"+"+Math.round(b[k]*100)+"%"}</span>
-                </div>
-              ))}
-            </div>
-          </div>);
-        })}
-      </div>
-    </div>
-  </div>);
-}
-
 // ──────────────────────────────────────────────────────
 // HUB SECTION — full-screen overlay for one of: continents, buildings, ships, research
 // ──────────────────────────────────────────────────────
@@ -10514,7 +10402,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
   return(<div className="gx-viewer" style={outerSt}>
     <header className="gx-head">
       <Icon name="planet" size={23}/><strong>{state?.planetName||planet.name}</strong>
-      <span>{[planet.type,PLANET_PASSIVE_BONUS[planet.type]?.label,owner,planet.isWild?"Sauvage":null].filter(Boolean).join("  ·  ")}</span>
+      <span>{[planet.type,owner,planet.isWild?"Sauvage":null].filter(Boolean).join("  ·  ")}</span>
       <button onClick={_fsClick} aria-label={focusMode?"Afficher le panneau":"Plein écran"}><Icon name="expand"/>{focusMode&&"Panneau"}</button>
       <button aria-label="Fermer la planète" onClick={onClose}><Icon name="close"/></button>
     </header>
@@ -10522,7 +10410,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
       <div style={globeSt}>{threeOk?<Planet3D
           planet={planet}
           allPlanets={allPlanets}
-          paused={!!hubSection}
+          paused={!!hubSection||showBonusModal}
           zones={isPlayer?zones:null}
           continents={conts}
           isMyPlanet={true}
@@ -10615,8 +10503,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
               const passiveEff=getPassiveBonus(planet);
               const base=PLANET_PASSIVE_BONUS[planet.type];
               const keys=Object.keys(base).filter(k=>k!=="label");
-              const RES_LABEL_FR={metal:"Métal",crystal:"Cristal",deut:"Deutérium",energy:"Énergie"};
-              const labelText=keys.map(k=>RES_LABEL_FR[k]+" +"+Math.round(passiveEff[k]*100)+"%").join(" · ");
+              const labelText=keys.map(k=>resources[k]+" "+percent(passiveEff[k])).join(" · ");
               return(
                 <button className="gx-bonus" onClick={()=>setShowBonusModal(true)}>
                   <Icon name={keys[0]==="energy"?"power":keys[0]} size={23}/>
@@ -10796,7 +10683,8 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
         onClose={()=>setSelBuilding(null)}/>}
     {selZoneMarker&&<ZoneInfoModal zone={selZoneMarker} onClose={()=>setSelZoneMarker(null)}/>}
     {selContinent&&<ContinentModal continent={selContinent} planet={planet} state={state||{planetType:planet&&planet.type,buildings:{},resources:{metal:0,crystal:0,deut:0},continents:conts}} onBuildInZone={isPlayer?handleBuildInZone:()=>{}} onClose={()=>setSelContinent(null)} readOnly={!isPlayer}/>}
-    {showBonusModal&&<PlanetBonusesModal currentType={planet&&planet.type} onClose={()=>setShowBonusModal(false)}/>}
+    {showBonusModal&&<PlanetBonusesModal planet={planet} name={state?.planetName||planet.name} planets={allPlanets}
+      level={hab.l} texture={genMiniTexture} onClose={()=>setShowBonusModal(false)}/>}
     {showAttackModal&&natalState&&<AttackPrepModal planet={planet} natalState={natalState} attackComp={attackComp} setAttackComp={setAttackComp} testMode={attackTestMode} setTestMode={setAttackTestMode} onClose={function(){setShowAttackModal(false);}} onLaunch={function(){setShowAttackModal(false);if(onLaunchAttack){onLaunchAttack(planet,attackComp,attackTestMode);}}}/>}
     {hubSection&&isPlayer&&state&&userId&&<HubSection section={hubSection} planet={planet} userId={userId} planets={allPlanets} myIdx={planet&&planet.i} initialState={state} onStateChange={onStateChange} onClose={()=>setHubSection(null)} onOpenZoneInfo={z=>setSelHubZoneInfo(z)}/>}
     {selHubZoneInfo&&<ZoneInfoModal zone={selHubZoneInfo} onClose={()=>setSelHubZoneInfo(null)}/>}
