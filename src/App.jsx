@@ -7695,7 +7695,7 @@ function CombatResultModal({result,targetPlanet,testMode,onClose}){
   );
 }
 
-function ExplorationMode({owner,inspect,renderer,startIndex,planets,playerIdx,gSeed,anomalies,myState,onLaunchAnomalyFleet,onClose}){
+function ExplorationMode({owner,inspect,paused,renderer,startIndex,planets,playerIdx,gSeed,anomalies,myState,onLaunchAnomalyFleet,onClose}){
 
   const nightWorld=planets.findIndex(p=>!p.isWild&&p.type==='Forestière');
   const eclipseWorld=[...borealIndices(planets,gSeed),...planets.keys()].find(i=>planets[i].moons>0);
@@ -8023,14 +8023,21 @@ function ExplorationMode({owner,inspect,renderer,startIndex,planets,playerIdx,gS
     stateRef.current.visit=(index,mode)=>{
       focus(index,mode);hudT=1;lastT=performance.now();
     };
+    // Keep the flight scene and pilot intact while the hub owns the screen.
+    let initializedAt=null;
     stateRef.current.start=index=>{
       div.appendChild(renderer.domElement);
       const resize=()=>{
         const w=window.innerWidth,h=window.innerHeight;
         if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
-      cam.aspect=w/h;cam.updateProjectionMatrix();
+        cam.aspect=w/h;cam.updateProjectionMatrix();
       };
-      resize();focus(index);hudT=1;lastT=performance.now();
+      resize();
+      if(initializedAt!==index){
+        focus(index);
+        initializedAt=index;
+      }
+      hudT=1;lastT=performance.now();
       window.addEventListener('resize',resize);
       animate();
       return ()=>{cancelAnimationFrame(af);window.removeEventListener('resize',resize);};
@@ -8038,19 +8045,19 @@ function ExplorationMode({owner,inspect,renderer,startIndex,planets,playerIdx,gS
     return ()=>{cancelAnimationFrame(af);disposeGalaxyScene(scene,sky);};
   },[renderer,planets,playerIdx,gSeed]);
   useLayoutEffect(()=>{
-    if(startIndex!==null)return stateRef.current.start(startIndex);
-  },[startIndex,renderer,planets,playerIdx,gSeed]);
+    if(!paused&&startIndex!==null)return stateRef.current.start(startIndex);
+  },[paused,startIndex,renderer,planets,playerIdx,gSeed]);
 
 
   return(
-    <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:300,background:"#000005",overflow:"hidden",touchAction:"none"}}>
+    <div hidden={paused} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:300,background:"#000005",overflow:"hidden",touchAction:"none"}}>
       {/* 3D scene */}
       <div ref={mountRef} style={{position:"absolute",inset:0}}
         onClick={e=>stateRef.current.select(e.clientX,e.clientY)}/>
-      <FlightUI c={ctrlRef.current} api={stateRef} hud={hud} planets={planets}
+      {!paused&&<FlightUI c={ctrlRef.current} api={stateRef} hud={hud} planets={planets}
         owner={owner} inspect={inspect} exit={onClose} scan={()=>setAnalyzeModal({anomaly:hud.anomNear})}
         places={[['Côté nuit',nightWorld<0?playerIdx:nightWorld,'night'],
-          ['Éclipse',eclipseWorld??playerIdx,'eclipse'],['Astéroïdes',0,'belt']]}/>
+          ['Éclipse',eclipseWorld??playerIdx,'eclipse'],['Astéroïdes',0,'belt']]}/>}
       {/* Anomaly analysis modal */}
       {analyzeModal&&analyzeModal.anomaly?(function(){
         var anom=analyzeModal.anomaly;
@@ -12559,7 +12566,8 @@ function Dash({user,onOut}){
       }}/>}
       {explorationMode&&renderer&&<ExplorationMode
         owner={i=>i===idx||colonyIndices.includes(i)?user.name:lp.find(p=>p.idx===i)?.name}
-        inspect={i=>{setExplorationMode(false);pick(i);}} renderer={renderer} startIndex={idx} planets={planets} playerIdx={idx} gSeed={gSeed} anomalies={myState&&myState.anomalies?myState.anomalies:[]} myState={myState} onLaunchAnomalyFleet={(fleet)=>{
+        paused={!!viewer||!!combatData||showEmpire} inspect={pick}
+        renderer={renderer} startIndex={idx} planets={planets} playerIdx={idx} gSeed={gSeed} anomalies={myState&&myState.anomalies?myState.anomalies:[]} myState={myState} onLaunchAnomalyFleet={(fleet)=>{
         // Add the anomaly fleet to state and save
         const cur=loadGS(user.id);
         if(!cur)return false;
