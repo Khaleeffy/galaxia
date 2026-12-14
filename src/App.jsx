@@ -1,3 +1,4 @@
+import {Icon,Dock,Command,Tabs,MiniWorld} from "./Menus";
 import {hubGlobe,hubView,arrangeLabels} from "./hubGlobe";
 import { orbitalLife, beltRadius } from "./orbitalLife";
 import { borealIndices, atmosphere, galaxySky, markHome, solarGlow } from "./galaxySky";
@@ -3795,7 +3796,7 @@ function GalaxyMap3D({renderer,active,planets,playerIdx,myColonyIndices,onSelect
   };
   return <div style={{width:"100%",height:"100%",position:"relative"}}>
     <div ref={mountRef} style={{width:"100%",height:"100%",cursor:"grab"}}/>
-    <button onClick={recenter} style={{position:"absolute",bottom:12,left:12,padding:"5px 10px",background:"rgba(8,14,24,0.85)",border:"1px solid #1a3050",borderRadius:6,color:"#9abcd8",fontSize:10,cursor:"pointer",zIndex:5,backdropFilter:"blur(4px)",fontFamily:"monospace"}}>☀ RECENTRER</button>
+    <button className="gx-tool center" onClick={recenter} aria-label="Recentrer"><Icon name="locate"/></button>
   </div>;
 }
 // ─────────────────────────────────────────────────────────────────
@@ -8677,8 +8678,10 @@ function drawZone3D(ctx,type,x,y,s){
   }
 }
 
-function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,onBuildingClick,buildings,queue,onFinalizeQueue,onContinentClick}){
+function Planet3D({planet,allPlanets,paused,zones,continents,onZoneClick,isMyPlanet,fs,onBuildingClick,buildings,queue,onFinalizeQueue,onContinentClick}){
   const mountRef=useRef(),stateRef=useRef({}),dragRef=useRef({on:false,x:0,y:0,theta:0,phi:Math.PI/2,vTheta:0,vPhi:0,dist:2.85,moved:false});
+  const pausedRef=useRef(false);
+  useLayoutEffect(()=>{pausedRef.current=paused;},[paused]);
   const queueRef=useRef(queue),zonesRef=useRef(zones),buildingsRef=useRef(buildings);
   const[contLabelPositions,setContLabelPositions]=useState([]);
   const contLabelPosRef=useRef([]);
@@ -9030,7 +9033,9 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
     const introStart=performance.now();
     const easeOut=x=>1-Math.pow(1-x,3);
     const loop=()=>{
-      af=requestAnimationFrame(loop);t+=.004;
+      af=requestAnimationFrame(loop);
+      if(pausedRef.current)return;
+      t+=.004;
       if(!introDone){
         introT=(performance.now()-introStart)/INTRO_DUR;
         if(introT>=1){introT=1;introDone=true;}
@@ -9609,6 +9614,7 @@ function BuildingInfoModal({bld,zone,lv,state,planet,onUpgrade,onClose}){
 function PlayerAvatar({name,state,size=34,onClick,showGlow}){
   const profile=getProfile(state,name);
   const col=getColorHex(profile.colorId);
+  const AvatarTag=onClick?"button":"span";
   const content=getAvatarContent(profile,name,state);
   const bg=getAvatarBackground(profile,col);
   const borderStyle=getAvatarBorderStyle(profile,col);
@@ -9624,7 +9630,7 @@ function PlayerAvatar({name,state,size=34,onClick,showGlow}){
   if(showGlow&&shadows.length===0)shadows.push("0 0 12px "+col+"aa, inset 0 0 8px "+col+"22");
   else if(shadows.length===0)shadows.push("0 0 6px "+col+"44");
   return(
-    <button onClick={onClick} style={{
+    <AvatarTag onClick={onClick} style={{
       width:size,height:size,
       borderRadius:"50%",
       border:borderStyle.border,
@@ -9645,7 +9651,7 @@ function PlayerAvatar({name,state,size=34,onClick,showGlow}){
       flexShrink:0,
     }}>
       {content}
-    </button>
+    </AvatarTag>
   );
 }
 
@@ -9689,7 +9695,9 @@ function LockedCosmeticModal({item,onClose}){
 // ──────────────────────────────────────────────────────
 // PROFILE MODAL — view + customize player identity
 // ──────────────────────────────────────────────────────
-function EmpireModal({userId,planets,natalIdx,activePlanetIdx,onSwitch,onClose,inline,onScroll}){
+function EmpireModal({userId,planets,natalIdx,activePlanetIdx,onSwitch,onClose,inline,onScroll,offset}){
+  const colonyList=useRef(null);
+  useLayoutEffect(()=>{if(colonyList.current&&offset)colonyList.current.scrollTop=offset.current;},[offset]);
   const natSt=loadGS(userId);
   const empire=(natSt&&natSt.empire)||[];
   const qgLv=(natSt&&natSt.buildings&&natSt.buildings.qg)||0;
@@ -9704,7 +9712,7 @@ function EmpireModal({userId,planets,natalIdx,activePlanetIdx,onSwitch,onClose,i
   return(
     inline?(
       <div style={{flex:1,display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden",paddingTop:8,paddingBottom:0}}>
-        <div onScroll={onScroll} style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"10px 12px 90px"}}>
+        <div className="gx-in" ref={colonyList} onScroll={e=>{if(offset)offset.current=e.currentTarget.scrollTop;onScroll?.(e);}} style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"10px 12px 18px"}}>
           <div style={{fontSize:11,color:"#c8e0ff",fontFamily:"monospace",letterSpacing:2,fontWeight:"bold",marginBottom:4,padding:"0 4px"}}>{"🏛️ MON EMPIRE"}</div>
           <div style={{fontSize:9,color:"#6a8ab0",fontFamily:"monospace",marginBottom:10,padding:"0 4px"}}>{items.length+" / "+(maxCol+1)+" planète"+(items.length>1?"s":"")+" · QG Niv "+qgLv}</div>
           {items.map(it=>{
@@ -10007,11 +10015,15 @@ function ProfileModal({user,state,onStateChange,onClose}){
 }
 
 
-function MissionsModal({state,onClaim,onClose,inline,onScroll}){
+function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
+  const localMemory=useRef({});
+  const history=memory||localMemory.current;
+  const missionList=useRef(null);
   const [size,setSize]=useState(()=>{const vv=window.visualViewport;return{w:vv?vv.width:window.innerWidth,h:vv?vv.height:window.innerHeight};});
   const [lockedInfo,setLockedInfo]=useState(null); // mission object when user taps a locked card
   const [branchConfirm,setBranchConfirm]=useState(null); // {mission, branchKey} when user picks a branch
   const [activeTab,setActiveTab]=useState(()=>{
+    if(history.tab&&(history.tab!=="branch"||state?.missionFlags?.chosenBranch))return history.tab;
     // Smart default: open the tab that has the most ready missions
     const rc=getReadyCountByCategory(state,"classic");
     const rb=getReadyCountByCategory(state,"branch");
@@ -10046,11 +10058,12 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll}){
   const claimedCountForTab=(state&&state.missionsClaimed||[]).length;
   const hasBranchChosen=!!(state&&state.missionFlags&&state.missionFlags.chosenBranch);
   const TABS=[
-    {id:"classic",icon:"📋",label:"CLASSIQUES",ready:readyClassic},
-    {id:"daily",icon:"🗓️",label:"PÉRIODIQUES",ready:readyDaily},
-    {id:"branch",icon:"⚜️",label:"SPÉCIALITÉ",ready:readyBranch,locked:!hasBranchChosen},
-    {id:"done",icon:"🏆",label:"COMPLÉTÉES",count:claimedCountForTab},
+    {id:"classic",icon:"missions",label:"Classiques",ready:readyClassic},
+    {id:"daily",icon:"calendar",label:"Périodiques",ready:readyDaily},
+    {id:"branch",icon:"empire",label:"Spécialité",ready:readyBranch,locked:!hasBranchChosen},
+    {id:"done",icon:"ranking",label:"Terminées",count:claimedCountForTab},
   ];
+  useLayoutEffect(()=>{missionList.current.scrollTop=history[activeTab]||0;},[activeTab,history]);
   return(<div style={inline?{flex:1,display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden",paddingTop:0,paddingBottom:0,background:"transparent"}:{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:600,background:"rgba(0,5,15,0.92)",backdropFilter:"blur(10px)",display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden"}}>
     {/* Header */}
     {!inline&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 18px",borderBottom:"1px solid #1a4060",background:"rgba(8,16,30,0.9)"}}>
@@ -10063,41 +10076,15 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll}){
       </div>
       <button onClick={onClose} style={{background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#9abcd8",cursor:"pointer",fontSize:11,padding:"6px 14px",borderRadius:4,fontFamily:"monospace",letterSpacing:2}}>{"FERMER ×"}</button>
     </div>}
-    {/* Tabs */}
-    <div style={{display:"flex",gap:0,borderBottom:"1px solid #1a4060",background:"rgba(4,10,22,0.85)",padding:"0 12px",overflowX:"auto",flexShrink:0,justifyContent:"center"}}>
-      {TABS.map(t=>{
-        const isActive=activeTab===t.id;
-        const disabled=t.locked;
-        return(
-          <button key={t.id}
-            onClick={()=>{if(!disabled){AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setActiveTab(t.id);}}}
-            disabled={disabled}
-            style={{
-              position:"relative",
-              padding:"10px 14px",
-              background:isActive?"linear-gradient(180deg,rgba(30,70,120,0.4),rgba(20,40,80,0.2))":"transparent",
-              border:"none",
-              borderBottom:"2px solid "+(isActive?"#4a9adf":"transparent"),
-              color:disabled?"#2a3a50":isActive?"#c8e0ff":"#6a8ab0",
-              fontSize:9,
-              fontFamily:"monospace",
-              letterSpacing:1.5,
-              fontWeight:isActive?"bold":"normal",
-              cursor:disabled?"not-allowed":"pointer",
-              opacity:disabled?0.5:1,
-              whiteSpace:"nowrap",
-              transition:"all 0.15s"
-            }}>
-            <span style={{marginRight:6}}>{t.icon}</span>{t.label}
-            {t.ready>0&&!disabled&&<span style={{position:"absolute",top:4,right:4,background:"#44aa66",color:"#fff",fontSize:7,fontWeight:"bold",padding:"1px 5px",borderRadius:7,boxShadow:"0 0 5px rgba(68,170,102,0.6)"}}>{t.ready}</span>}
-            {t.count>0&&!disabled&&<span style={{position:"absolute",top:4,right:4,background:"rgba(100,120,150,0.3)",color:"#8aa8cc",fontSize:7,fontWeight:"bold",padding:"1px 5px",borderRadius:7,border:"1px solid rgba(120,150,180,0.3)"}}>{t.count}</span>}
-            {disabled&&<span style={{position:"absolute",top:4,right:6,fontSize:9,opacity:0.6}}>{"🔒"}</span>}
-          </button>
-        );
-      })}
+    <div className="gx-tabs gx-mission-tabs">
+      {TABS.map(t=><button key={t.id} disabled={t.locked} aria-pressed={t.id===activeTab}
+        onClick={()=>{AudioEngine.safeSoftClick();history.tab=t.id;setActiveTab(t.id);}}>
+        <Icon name={t.locked?"lock":t.icon} size={15}/>{t.label}
+        {!!(t.ready||t.count)&&<b>{t.ready||t.count}</b>}
+      </button>)}
     </div>
-    {/* Content */}
-    <div onScroll={onScroll} style={{flex:1,overflow:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"14px 16px 90px"}}>
+    <div className="gx-in gx-missions" key={activeTab} ref={missionList}
+      onScroll={e=>{history[activeTab]=e.currentTarget.scrollTop;onScroll?.(e);}}>
       {/* Branch bonus banner — shown only on the Specialty tab */}
       {activeTab==="branch"&&(()=>{
         const bb=getBranchBonus(state);
@@ -10154,7 +10141,7 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll}){
                   borderRadius:8,
                   cursor:"pointer",
                   opacity:0.75,
-                  animation:"fadeIn 0.4s "+(i*60)+"ms backwards"
+                  fontFamily:"var(--gx-font)"
                 }}>
                   <div style={{position:"absolute",top:-8,right:10,fontSize:8,background:"rgba(120,30,30,0.9)",color:"#ffdcdc",padding:"3px 10px",borderRadius:3,fontWeight:"bold",letterSpacing:1.5,border:"1px solid rgba(180,60,60,0.6)"}}>{"🔒 VERROUILLÉE"}</div>
                   <div style={{display:"flex",alignItems:"flex-start",gap:12,marginBottom:8}}>
@@ -10176,14 +10163,14 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll}){
                 border:"1px solid "+(ready?"#44aa66":"rgba(40,80,130,0.4)"),
                 borderRadius:8,
                 boxShadow:ready?"0 0 18px rgba(68,170,102,0.35)":"none",
-                animation:"fadeIn 0.4s "+(i*60)+"ms backwards"
+                fontFamily:"var(--gx-font)"
               }}>
                 {ready&&<div style={{position:"absolute",top:-8,right:10,fontSize:8,background:"#44aa66",color:"#fff",padding:"3px 10px",borderRadius:3,fontWeight:"bold",letterSpacing:1.5,boxShadow:"0 0 8px rgba(68,170,102,0.6)"}}>★ PRÊT À RÉCLAMER</div>}
                 <div style={{display:"flex",alignItems:"flex-start",gap:12,marginBottom:10}}>
                   <span style={{fontSize:28,filter:ready?"drop-shadow(0 0 8px rgba(100,220,140,0.5))":"drop-shadow(0 0 4px rgba(60,120,180,0.3))"}}>{m.icon}</span>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontSize:12,color:ready?"#b0ffc0":"#c8e0ff",fontWeight:"bold",letterSpacing:1.5,marginBottom:4}}>{(m&&m.title?m.title:"?").toUpperCase()}</div>
-                    <div style={{fontSize:10,color:"#8aa8cc",lineHeight:1.5}}>{m.desc}</div>
+                    <div style={{fontSize:12,color:"#a6bfda",lineHeight:1.4}}>{m.desc}</div>
                   </div>
                 </div>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",paddingTop:8,borderTop:"1px dashed rgba(60,100,150,0.3)",gap:8,flexWrap:"wrap"}}>
@@ -10566,7 +10553,7 @@ function HubSection({section,planet,userId,planets,myIdx,initialState,onStateCha
     });
     setTimeout(()=>{try{AudioEngine.playBuildComplete&&AudioEngine.playBuildComplete();}catch(e){}},100);
   };
-  const titles={continents:"🗺️ CONTINENTS",buildings:"🏗️ BÂTIMENTS",orbital:"\u{1F6F0}\uFE0F ORBITAL",ships:"🛸 VAISSEAUX & FLOTTES",research:"🔬 RECHERCHE"};
+  const titles={continents:"Continents",buildings:"Bâtiments",orbital:"Orbital",ships:"Vaisseaux & flottes",research:"Recherche"};
   // Build an orbital structure (instant, no queue) — pays cost, increments counter
   function doBuildOrbital(bid){
     var b=ORBITAL_BUILDINGS.find(function(x){return x.id===bid;});
@@ -10620,12 +10607,11 @@ function HubSection({section,planet,userId,planets,myIdx,initialState,onStateCha
     </div>);
   };
   const safeL="env(safe-area-inset-left,0px)",safeR="env(safe-area-inset-right,0px)";
-  return(<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:200,display:"flex",flexDirection:"column",background:"linear-gradient(160deg,#06101e,#08141f)",fontFamily:"monospace"}}>
-    <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",paddingLeft:"calc(14px + "+safeL+")",paddingRight:"calc(14px + "+safeR+")",borderBottom:"1px solid #1a3050",background:"rgba(6,14,28,0.98)",flexShrink:0}}>
-      <button onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();onClose();}} style={{padding:"6px 10px",borderRadius:6,background:"rgba(20,40,80,0.5)",border:"1px solid #2a5090",color:"#9abcd8",fontSize:10,cursor:"pointer",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold"}}>{"← RETOUR"}</button>
-      <div style={{flex:1,fontSize:12,color:"#c8e0ff",letterSpacing:2,fontWeight:"bold"}}>{titles[section]||"SECTION"}</div>
-      <div style={{fontSize:8,color:"#5a7aa0",letterSpacing:1}}>{planet.name}</div>
-    </div>
+  return(<div className="gx-section gx-in">
+    <header className="gx-head">
+      <button onClick={()=>{AudioEngine.safeSoftClick();onClose();}}><Icon name="back" size={16}/>Retour</button>
+      <strong>{titles[section]}</strong><span>{planet.name}</span>
+    </header>
     <ResBar res={state.resources} bld={state.buildings} zones={state.zones} planet={planet} state={state} onSelResource={setSelResource}/>
     {renderQueue()}
     <div style={{flex:1,overflow:"auto",WebkitOverflowScrolling:"touch",padding:8,paddingLeft:"calc(8px + "+safeL+")",paddingRight:"calc(8px + "+safeR+")"}}>
@@ -10846,6 +10832,8 @@ function AttackPrepModal({planet,natalState,attackComp,setAttackComp,onClose,onL
 function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,onManage,userId,natalState,onColonize,alreadyColonized,onLaunchAttack}){
   const[threeOk,setThreeOk]=useState(!!window.THREE);
   const[viewTab,setViewTab]=useState("info");
+  const hubOffsets=useRef({}),hubScroll=useRef(null);
+  useLayoutEffect(()=>{hubScroll.current.scrollTop=hubOffsets.current[viewTab]||0;},[viewTab]);
   const[hubSection,setHubSection]=useState(null); // null|"continents"|"buildings"|"ships"|"research"
   const[selContinent,setSelContinent]=useState(null);
   const[selBuilding,setSelBuilding]=useState(null);
@@ -10883,7 +10871,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
   const qActive=!!q;
   const qRemain=q?Math.max(0,q.finishAt-now):0;
   const qReady=!!q&&Date.now()>=q.finishAt;
-  const qBDef=qActive&&BUILDINGS.find(b=>b.id===q.id);
+  const qBDef=qActive&&(q.type==="ship"?SHIPS:BUILDINGS).find(b=>b.id===q.id);
   const handleFinalize=()=>{
     if(!state||!state.queue)return;
     const qq=state.queue;
@@ -10955,41 +10943,28 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
     const secs=bTime(b,lv2,state.buildings.usine_robots||0,planet,state,state&&state.zones);
     onStateChange({...state,resources:deduct(state.resources,cost),queue:{type:"build",id:b.id,startAt:Date.now(),finishAt:Date.now()+secs*1000}});
   };
-  const safeL="env(safe-area-inset-left,0px)",safeR="env(safe-area-inset-right,0px)";
+  const safeR="env(safe-area-inset-right,0px)";
   const outerSt={position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:150,display:"flex",flexDirection:"column",background:"#020810"};
-  const hdrSt={display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 14px",paddingLeft:"calc(14px + "+safeL+")",paddingRight:"calc(14px + "+safeR+")",background:"linear-gradient(180deg,rgba(6,14,28,0.98),rgba(4,10,20,0.98))",flexShrink:0,borderBottom:"1px solid #1a4060"};
-  const btnSt={padding:"5px 11px",background:"rgba(20,40,80,0.5)",border:"1px solid #1a4060",color:"#9abcd8",borderRadius:5,cursor:"pointer",fontSize:10,fontFamily:"monospace",letterSpacing:1.5};
+
   const bodySt={flex:1,display:"flex",overflow:"hidden",minHeight:0};
   const globeSt={flex:focusMode?"1 1 100%":"0 0 58%",position:"relative",overflow:"hidden"};
   // Right panel: padded with safe-area-right so content (tabs, info, actions) is not hidden by Dynamic Island
   const panelSt={flex:"0 0 42%",borderLeft:"1px solid #1a4060",overflow:"hidden",flexDirection:"column",display:focusMode?"none":"flex",background:"linear-gradient(180deg,rgba(6,12,26,0.95),rgba(3,8,18,0.98))",paddingRight:safeR};
-  const scrollSt={height:"100%",overflowY:"scroll",overflowX:"hidden",display:"flex",flexDirection:"column",gap:0};
-  const tabRowSt={display:"flex",gap:0,background:"rgba(4,10,22,0.95)",flexShrink:0,borderBottom:"1px solid #1a4060"};
+
   const noLoadSt={display:"flex",alignItems:"center",justifyContent:"center",height:"100%",color:"#2a4a70",fontFamily:"monospace",fontSize:11,letterSpacing:2};
   const _fsClick=()=>setFocusMode(f=>!f);
-  return(<div style={outerSt}>
-    <div style={hdrSt}>
-      <div style={{display:"flex",alignItems:"center",gap:8,flex:1,minWidth:0}}>
-        <div style={{width:6,height:6,borderRadius:"50%",background:isPlayer?"#44ff88":planet.isWild?"#ddeeff":"#8a8aaa",boxShadow:"0 0 6px "+(isPlayer?"#44ff88":planet.isWild?"#ddeeff":"#8a8aaa"),flexShrink:0}}/>
-        <span style={{fontFamily:"'Share Tech Mono',monospace",fontSize:15,color:"#c8e0ff",letterSpacing:3,fontWeight:"bold"}}>{(state&&state.planetName)||planet.name}</span>
-        <span style={{fontSize:9,color:"#6a8ab0",letterSpacing:1.5,fontFamily:"monospace",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
-          {planet.type}
-          {PLANET_PASSIVE_BONUS[planet.type]?" · "+PLANET_PASSIVE_BONUS[planet.type].label:""}
-          {isPlayer?" ":""}
-          {isPlayer&&<span style={{color:"#ffc870"}}>★</span>}
-          {owner?" · 👤"+owner:""}
-          {planet.isWild&&<span style={{color:"#aaccee",marginLeft:6,padding:"1px 5px",border:"1px dashed #5a7aa0",borderRadius:3,fontSize:8,letterSpacing:1.5,fontWeight:"bold"}}>{"🌱 SAUVAGE"}</span>}
-        </span>
-      </div>
-      <div style={{display:"flex",gap:6,flexShrink:0}}>
-        <button onClick={_fsClick} style={btnSt}>{focusMode?"⛶ Panneau":"⛶"}</button>
-        <button onClick={onClose} style={btnSt}>{"×"}</button>
-      </div>
-    </div>
+  return(<div className="gx-viewer" style={outerSt}>
+    <header className="gx-head">
+      <Icon name="planet" size={23}/><strong>{state?.planetName||planet.name}</strong>
+      <span>{[planet.type,PLANET_PASSIVE_BONUS[planet.type]?.label,owner,planet.isWild?"Sauvage":null].filter(Boolean).join("  ·  ")}</span>
+      <button onClick={_fsClick} aria-label={focusMode?"Afficher le panneau":"Plein écran"}><Icon name="expand"/>{focusMode&&"Panneau"}</button>
+      <button aria-label="Fermer la planète" onClick={onClose}><Icon name="close"/></button>
+    </header>
     <div style={bodySt}>
       <div style={globeSt}>{threeOk?<Planet3D
           planet={planet}
           allPlanets={allPlanets}
+          paused={!!hubSection}
           zones={isPlayer?zones:null}
           continents={conts}
           isMyPlanet={true}
@@ -11000,24 +10975,9 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
           onContinentClick={handleContinentClick}/>
         :<div style={noLoadSt}>{"◆ CHARGEMENT ◆"}</div>}
       </div>
-      <div style={panelSt}>
-        <div style={scrollSt}>
-          {isPlayer&&<div style={tabRowSt}>
-            {[["info","📊","Infos"],["hub","⚡","Actions"]].map((tb)=>(
-              <button key={tb[0]}
-                onClick={()=>setViewTab(tb[0])}
-                style={{
-                  flex:1,padding:"10px 0",fontSize:10,
-                  border:"none",cursor:"pointer",
-                  background:viewTab===tb[0]?"linear-gradient(180deg,rgba(30,80,140,0.25),rgba(15,50,100,0.35))":"transparent",
-                  color:viewTab===tb[0]?"#c8e0ff":"#4a6a90",
-                  fontFamily:"monospace",letterSpacing:2,fontWeight:viewTab===tb[0]?"bold":"normal",
-                  borderBottom:viewTab===tb[0]?"2px solid #4488cc":"2px solid transparent",
-                  transition:"all 0.15s"
-                }}>
-                {tb[1]}  {tb[2].toUpperCase()}
-              </button>))}
-          </div>}
+      <div className="gx-panel" style={panelSt}>
+        {isPlayer&&<Tabs items={[["info","Infos"],["actions","Actions"]]} active={viewTab==="hub"?"actions":"info"} onChange={id=>setViewTab(id==="actions"?"hub":"info")}/>}
+        <div className="gx-scroll gx-in" key={viewTab} ref={hubScroll} onScroll={e=>{hubOffsets.current[viewTab]=e.currentTarget.scrollTop;}}>
           {qActive&&(<div style={{margin:"8px 10px",padding:"10px 12px",borderRadius:6,background:"linear-gradient(135deg,rgba(10,25,60,0.85),rgba(6,16,40,0.95))",border:"1px solid "+(qReady?"#44aa66":"#3a6090"),boxShadow:qReady?"0 0 15px rgba(68,170,102,0.35)":"0 0 10px rgba(40,90,150,0.25)"}}>
             {qReady?<button onClick={handleFinalize} style={{width:"100%",padding:"8px",borderRadius:5,border:"1px solid #44aa66",cursor:"pointer",background:"linear-gradient(180deg,rgba(60,150,90,0.5),rgba(30,90,60,0.5))",color:"#d0ffd8",fontFamily:"monospace",fontSize:10,letterSpacing:2,fontWeight:"bold"}}>
                 {"✓ TERMINER : "+((qBDef&&qBDef.name)||"?").toUpperCase()}
@@ -11030,7 +10990,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
                 </div>
               </div>}
           </div>)}
-          {viewTab==="info"&&(<div style={{padding:"12px 14px"}}>
+          {viewTab==="info"&&(<div className="gx-info">
             {/* Colonization panel — only for wild planets, and only when natal state is available */}
             {planet.isWild&&natalState&&onColonize&&(()=>{
               const qgLv=(natalState.buildings&&natalState.buildings.qg)||0;
@@ -11098,48 +11058,30 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
               const base=PLANET_PASSIVE_BONUS[planet.type];
               const keys=Object.keys(base).filter(k=>k!=="label");
               const RES_LABEL_FR={metal:"Métal",crystal:"Cristal",deut:"Deutérium",energy:"Énergie"};
-              const RES_ICON_SM={metal:"⛏",crystal:"💎",deut:"⚗",energy:"⚡"};
-              // Build a display label from the modulated values
-              const labelText=keys.map(k=>RES_ICON_SM[k]+" "+RES_LABEL_FR[k]+" +"+Math.round(passiveEff[k]*100)+"%").join(" · ");
+              const labelText=keys.map(k=>RES_LABEL_FR[k]+" +"+Math.round(passiveEff[k]*100)+"%").join(" · ");
               return(
-                <button onClick={()=>setShowBonusModal(true)} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 12px",borderRadius:6,background:"linear-gradient(135deg,rgba(60,40,10,.35),rgba(30,22,6,.55))",border:"1px solid rgba(200,160,90,0.45)",marginBottom:10,cursor:"pointer",width:"100%",fontFamily:"inherit",textAlign:"left",transition:"all 0.15s",boxShadow:"0 0 10px rgba(200,160,90,0.12)"}} onMouseDown={e=>e.currentTarget.style.transform="scale(0.98)"} onMouseUp={e=>e.currentTarget.style.transform=""} onMouseLeave={e=>e.currentTarget.style.transform=""}>
-                  <span style={{fontSize:16,color:"#ffc870",flexShrink:0}}>✦</span>
-                  <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:8,color:"#b89858",fontFamily:"monospace",letterSpacing:2,marginBottom:2}}>BONUS PLANÉTAIRE</div>
-                    <div style={{fontSize:11,color:"#ffdca0",fontFamily:"'Share Tech Mono',monospace",letterSpacing:1,fontWeight:"bold"}}>{(labelText||"?").toUpperCase()}</div>
-                  </div>
-                  <span style={{fontSize:12,color:"#b89858",opacity:0.7,flexShrink:0}}>ⓘ</span>
+                <button className="gx-bonus" onClick={()=>setShowBonusModal(true)}>
+                  <Icon name={keys[0]==="energy"?"power":keys[0]} size={23}/>
+                  <span><small>Bonus planétaire</small><strong>{labelText}</strong></span><Icon name="info" size={16}/>
                 </button>
               );
             })()}
 
             {/* Habitability — prominent HUD card with construction cost modifier */}
-            <div style={{padding:"10px 12px",borderRadius:6,background:"linear-gradient(135deg,rgba(10,25,60,.7),rgba(6,16,40,.9))",border:"1px solid "+hab.c+"55",marginBottom:14,boxShadow:"0 0 14px "+hab.c+"22",position:"relative"}}>
-              <div style={{position:"absolute",top:8,left:10,fontSize:8,color:"#6a8ab0",fontFamily:"monospace",letterSpacing:2}}>HABITABILITÉ</div>
-              <div style={{textAlign:"center",padding:"14px 0 6px"}}>
-                <div style={{fontSize:17,color:hab.c,fontFamily:"'Share Tech Mono',monospace",fontWeight:"bold",letterSpacing:3}}>{(hab&&hab.l?hab.l:"?").toUpperCase()}</div>
-              </div>
-              {(()=>{const m=habMultiplier(planet);if(m===1)return null;const pct=Math.round((m-1)*100);const isGood=pct<0;return(
-                <div style={{display:"flex",justifyContent:"center",marginTop:4,paddingTop:8,borderTop:"1px dashed rgba(40,80,130,0.3)"}}>
-                  <span style={{fontSize:9,color:isGood?"#7adda0":"#ffa060",fontFamily:"monospace",letterSpacing:1}}>{"⚙ CONSTRUCTION "+(isGood?"":"+ ")+pct+"% coût & temps"}</span>
-                </div>
-              );})()}
+            <div className="gx-hab">
+              <small>Habitabilité</small><strong style={{color:hab.c}}>{hab.l||"?"}</strong>
+              {habMultiplier(planet)!==1&&<div>Construction · coût et durée {habMultiplier(planet)>1?"+":""}{Math.round((habMultiplier(planet)-1)*100)} %</div>}
             </div>
-
-            {/* Identity — data table, HUD-style */}
-            <div style={{marginBottom:14,padding:"10px 12px",borderRadius:6,background:"rgba(8,16,30,0.5)",border:"1px solid rgba(40,80,130,0.25)"}}>
-              <div style={{fontSize:8,color:"#4a88cc",letterSpacing:2.5,marginBottom:8,fontFamily:"monospace",display:"flex",alignItems:"center",gap:6}}><span style={{width:12,height:1,background:"#2a5080"}}></span>IDENTITÉ<span style={{flex:1,height:1,background:"#2a5080"}}></span></div>
+            <div className="gx-stats">
+              <small>Identité</small>
               {[
                 ["TYPE",planet.type],
                 ["DISTANCE","UA "+planet.dist],
                 ["SUPERFICIE",planet.size.toLocaleString()+" km²"],
                 ["LUNES",planet.moonsUnlocked?(planet.moons||0):"🔒 Verrouillé"],
                 ["ANNEAUX",planet.hasRings?(planet.ringsUnlocked?"Oui":"🔒 Verrouillé"):"Aucun"],
-              ].map((row,i,arr)=>(
-                <div key={row[0]} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:10,padding:"5px 0",borderBottom:i<arr.length-1?"1px dashed rgba(40,80,130,0.18)":"none"}}>
-                  <span style={{color:"#6a8ab0",fontFamily:"monospace",letterSpacing:1.5,fontSize:9}}>{row[0]}</span>
-                  <span style={{color:"#c8e0ff",fontFamily:"'Share Tech Mono',monospace",fontSize:10}}>{row[1]}</span>
-                </div>
+              ].map(row=>(
+                <div key={row[0]}><span>{row[0].toLowerCase()}</span><b>{row[1]}</b></div>
               ))}
             </div>
 
@@ -11232,12 +11174,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
               </div>
             )}
           </div>)}
-          {viewTab==="hub"&&isPlayer&&state&&(<div style={{padding:"12px 12px",display:"flex",flexDirection:"column",gap:8}}>
-              <div style={{fontSize:8,color:"#4a88cc",letterSpacing:2.5,marginBottom:4,fontFamily:"monospace",display:"flex",alignItems:"center",gap:6}}>
-                <span style={{width:12,height:1,background:"#2a5080"}}></span>
-                CENTRE DE COMMANDEMENT
-                <span style={{flex:1,height:1,background:"#2a5080"}}></span>
-              </div>
+          {viewTab==="hub"&&isPlayer&&state&&(<div className="gx-actions">
               {(()=>{
                 const builtCount=BUILDINGS.filter(b=>(state.buildings[b.id]||0)>0).length;
                 const totalShips=Object.values(state.ships||{}).reduce((a,b)=>a+b,0);
@@ -11251,24 +11188,14 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
                 const defs=state.defenses||{};
                 const chantierLv=orbBld.chantier_combat||0;
                 const totalDefenses=(defs.def_tourelle||0)+(defs.def_bouclier||0)+(defs.def_missiles||0)+(defs.def_forteresse||0);
-                const orbitalSub=chantierLv>0?"Chantier Niv "+chantierLv+" · "+totalDefenses+" defenses":(totalDefenses>0?totalDefenses+" defenses":"Aucune construction");
                 const cards=[
-                  {id:"continents",icon:"🗺️",title:"Continents",sub:totalZones+" zones · "+(totalZones-usedZones)+" libres",color:"#6ab8d8"},
-                  {id:"buildings",icon:"🏗️",title:"Bâtiments",sub:builtCount+"/"+BUILDINGS.length+" construits",color:"#d8a070"},
-                  {id:"orbital",icon:"\u{1F6F0}\uFE0F",title:"Orbital",sub:orbitalSub,color:"#d87070"},
-                  {id:"ships",icon:"🛸",title:"Vaisseaux & Flottes",sub:totalShips+" vaisseaux · "+fleetCount+" en mission",color:"#a070d8"},
-                  {id:"research",icon:"🔬",title:"Recherche",sub:labLv>0?"Labo Niv "+labLv+(researching?" · 1 active":""):"Pas de laboratoire",color:"#70d8b8"},
+                  {id:"continents",title:"Continents",sub:totalZones+" zones · "+(totalZones-usedZones)+" libres"},
+                  {id:"buildings",title:"Bâtiments",sub:builtCount+" sur "+BUILDINGS.length+" construits",job:q?.type==="build"?q:null},
+                  {id:"orbital",title:"Orbital",sub:"Chantier niv. "+chantierLv+" · "+totalDefenses+" défenses"},
+                  {id:"ships",title:"Vaisseaux & flottes",sub:totalShips+" vaisseaux · "+fleetCount+" en mission",job:q?.type==="ship"?q:null},
+                  {id:"research",title:"Recherche",sub:labLv?"Labo niv. "+labLv+(researching?" · En cours":""):"Pas de laboratoire",job:state.researchQueue}
                 ];
-                return cards.map(c=>(
-                  <button key={c.id} onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();setHubSection(c.id);}} style={{width:"100%",padding:"14px 14px",borderRadius:9,background:"linear-gradient(135deg,rgba(15,30,55,0.85),rgba(8,18,38,0.9))",border:"1px solid "+c.color+"55",cursor:"pointer",display:"flex",alignItems:"center",gap:14,transition:"all 0.15s",textAlign:"left",fontFamily:"monospace"}}>
-                    <span style={{fontSize:30,filter:"drop-shadow(0 0 8px "+c.color+"66)",flexShrink:0}}>{c.icon}</span>
-                    <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:12,color:"#fff",fontWeight:"bold",letterSpacing:1.5,marginBottom:3}}>{c.title}</div>
-                      <div style={{fontSize:9,color:"#9abcd8",letterSpacing:1}}>{c.sub}</div>
-                    </div>
-                    <span style={{fontSize:18,color:c.color,opacity:0.7}}>{"›"}</span>
-                  </button>
-                ));
+                return cards.map(c=><Command key={c.id} card={c} job={c.job} now={now} onClick={()=>{AudioEngine.safeClick();setHubSection(c.id);}}/>);
               })()}
             </div>)}
           {viewTab==="zones"&&(<div style={{padding:"10px 12px"}}>
@@ -11328,13 +11255,13 @@ function ResBar({res,bld,zones,planet,state,onSelResource}){
   return(<div style={{display:"flex",gap:12,flexWrap:"wrap",padding:"7px 12px",paddingLeft:"calc(12px + env(safe-area-inset-left,0px))",paddingRight:"calc(12px + env(safe-area-inset-right,0px))",background:"linear-gradient(180deg,rgba(6,14,28,0.98),rgba(4,10,22,0.98))",borderBottom:"1px solid #1a4060",fontFamily:"monospace",fontSize:10,alignItems:"center",flexShrink:0,letterSpacing:0.5}}>
       {[["⛏️",res.metal,"#c8e0ff",tb.metal,"metal"],["💎",res.crystal,"#7adfe8",tb.crystal,"crystal"],["⚗️",res.deut,"#9adda0",tb.deut,"deut"]].map(([ic,v,c,bon,k])=>(
         <div key={ic} onClick={clickable?()=>handleClick(k):undefined} style={{display:"flex",alignItems:"center",gap:5,cursor:clickable?"pointer":"default",padding:clickable?"2px 4px":0,borderRadius:4,transition:"background 0.15s"}}>
-          <span style={{fontSize:12}}>{ic}</span>
+          <Icon size={15} name={k}/>
           <span style={{color:c,fontWeight:"bold",fontFamily:"'Share Tech Mono',monospace",fontSize:11}}>{fmt(v)}</span>
           {bon>0&&<span style={{fontSize:8,color:"#9adda0",padding:"1px 5px",background:"rgba(40,90,50,0.3)",border:"1px solid rgba(80,160,90,0.3)",borderRadius:2,letterSpacing:0.5,fontWeight:"bold"}}>{"+"+Math.round(bon*100)+"%"}</span>}
         </div>
       ))}
       <div onClick={clickable?()=>handleClick("energy"):undefined} style={{display:"flex",alignItems:"center",gap:5,marginLeft:"auto",cursor:clickable?"pointer":"default",padding:clickable?"2px 4px":0,borderRadius:4}}>
-        <span style={{fontSize:12}}>⚡</span>
+        <Icon size={15} name="power"/>
         <span style={{color:ec,fontFamily:"'Share Tech Mono',monospace",fontWeight:"bold",fontSize:11}}>{ep+"/"+en}</span>
         {ratio<1&&<span style={{color:"#ff9050",fontSize:8,padding:"1px 5px",background:"rgba(120,50,20,0.3)",border:"1px solid rgba(200,100,50,0.35)",borderRadius:2,letterSpacing:0.5,fontWeight:"bold"}}>{Math.round(ratio*100)+"%"}</span>}
       </div>
@@ -12327,40 +12254,53 @@ function strengthTag(myPower,theirPower){
   return{label:"Égal",color:"#d4a850",emoji:"🟡"};
 }
 
-function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed}){
-  const[subTab,setSubTab]=useState("empires"); // "empires" | "wilds" | "ranking"
-  const[search,setSearch]=useState("");
-  const[sort,setSort]=useState("power"); // "power" | "name" | "distance"
+function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed,memory}){
+  const [subTab,setSubTab]=useState(memory.tab||"empires");
+  const [search,setSearch]=useState(memory[subTab]?.search||"");
+  const [sort,setSort]=useState(memory.sort||"power");
+  const list=useRef(null);
+  useLayoutEffect(()=>{
+    list.current.scrollTop=memory[subTab]?.offset||0;
+  },[memory,subTab]);
+  function changeTab(id){
+    if(id===subTab)return;
+    AudioEngine.safeSoftClick();
+    memory.tab=id;setSearch(memory[id]?.search||"");setSubTab(id);
+  }
   const[powerInfo,setPowerInfo]=useState(null); // when set, shows a power breakdown popup
 
-  // Build enriched player data once per render
+  // Filtering and sorting reuse the same player snapshots.
   // For each natal planet (50), determine if it has an occupant
-  const players=[];
-  const myPlanetIdx=idx;
-  const myNatalPlanet=planets[myPlanetIdx];
-  const myPower=myState?playerPower(myState,myNatalPlanet):0;
-  for(let i=0;i<planets.length;i++){
-    const p=planets[i];
-    if(p.isWild)continue;
-    const occ=lp.find(x=>x.idx===i);
-    const isMe=i===myPlanetIdx;
-    let st=null,branch=null,power=0,planetName=p.name,powerDetail=null;
-    if(isMe&&myState){st=myState;}
-    else if(occ){st=loadGS(occ.id);}
-    if(st){
-      branch=(st.missionFlags&&st.missionFlags.chosenBranch)||null;
-      powerDetail=playerPowerDetailed(st,p);
-      power=powerDetail.total;
-      planetName=st.planetName||p.name;
+  const players=useMemo(()=>{
+    const rows=[];
+    const myPlanetIdx=idx;
+    const myNatalPlanet=planets[myPlanetIdx];
+    const myPower=myState?playerPower(myState,myNatalPlanet):0;
+    for(let i=0;i<planets.length;i++){
+      const p=planets[i];
+      if(p.isWild)continue;
+      const occ=lp.find(x=>x.idx===i);
+      const isMe=i===myPlanetIdx;
+      let st=null,branch=null,power=0,planetName=p.name,powerDetail=null;
+      if(isMe&&myState){st=myState;}
+      else if(occ){st=loadGS(occ.id);}
+      if(st){
+        branch=(st.missionFlags&&st.missionFlags.chosenBranch)||null;
+        powerDetail=playerPowerDetailed(st,p);
+        power=powerDetail.total;
+        planetName=st.planetName||p.name;
+      }
+      const distance=isMe?0:planetDistance(myNatalPlanet,p);
+      const tier=playerTier(power);
+      const tag=isMe?null:(st?strengthTag(myPower,power):null);
+      rows.push({
+        idx:i,planet:p,occupant:occ,isMe,state:st,branch,power,powerDetail,tier,planetName,distance,tag,
+        name:isMe?user.name:(occ?occ.name:null),
+      });
     }
-    const distance=isMe?0:planetDistance(myNatalPlanet,p);
-    const tier=playerTier(power);
-    const tag=isMe?null:(st?strengthTag(myPower,power):null);
-    players.push({
-      idx:i,planet:p,occupant:occ,isMe,state:st,branch,power,powerDetail,tier,planetName,distance,tag,
-      name:isMe?user.name:(occ?occ.name:null),
-    });
-  }
+
+    return rows;
+  },[idx,myState,planets,lp,user.name]);
 
   // Sort/filter for empires tab
   const filteredPlayers=players.filter(pl=>{
@@ -12384,8 +12324,8 @@ function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed}
   });
 
   // Wild planets (filtered by search if any)
-  const myEmpire=(loadGS(user.id)||{}).empire||[];
-  const wilds=planets.filter(p=>p.isWild).map(p=>{
+  const myEmpire=useMemo(()=>activePlanetIdx===null?(myState?.empire||[]):(loadGS(user.id)?.empire||[]),[activePlanetIdx,myState,user.id]);
+  const wilds=subTab!=="wilds"?[]:planets.filter(p=>p.isWild).map(p=>{
     const globalIdx=planets.indexOf(p);
     return{p,globalIdx,isMyColony:myEmpire.includes(globalIdx)};
   }).filter(w=>{
@@ -12399,160 +12339,73 @@ function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed}
 
   const branchMeta={eco:{i:"💰",c:"#d4a850",n:"Économique"},mil:{i:"⚔️",c:"#d46060",n:"Militaire"},exp:{i:"🔭",c:"#60a0d4",n:"Exploration"}};
 
-  // Make a fake state for occupants we don't have local data for (fallback avatar)
-  const occupantState=(occ)=>{
-    const real=loadGS(occ.id);
-    return real||{profile:{},titles:[],cosmetics:[]};
-  };
-
   // Power formatter
   const powerFmt=(p)=>p>=1000?(p/1000).toFixed(p>=10000?0:1).replace(".0","")+"K":""+p;
 
-  // Player card renderer
-  const PlayerCard=({pl,rank})=>{
-    const bm=pl.branch?branchMeta[pl.branch]:null;
-    const ringCol=pl.isMe?"rgba(255,215,0,0.55)":(bm?bm.c+"66":"rgba(60,90,140,0.3)");
-    const bgCol=pl.isMe?"linear-gradient(135deg,rgba(80,60,20,0.35),rgba(40,30,10,0.4))":"rgba(8,16,30,0.6)";
-    const stForAvatar=pl.isMe?(myState||{}):(pl.occupant?occupantState(pl.occupant):{profile:{},titles:[],cosmetics:[]});
-    const avatarName=pl.name||"?";
-    return(
-      <div onClick={()=>onPick(pl.idx)} style={{
-        display:"flex",alignItems:"center",gap:10,padding:"10px 12px",
-        borderRadius:9,cursor:"pointer",
-        background:bgCol,
-        border:"1px solid "+ringCol,
-        transition:"transform 0.1s, border-color 0.15s",
-        boxShadow:pl.isMe?"0 0 12px rgba(255,215,0,0.18)":"none"
-      }}>
-        {rank&&(
-          <div style={{
-            minWidth:28,height:28,borderRadius:"50%",
-            display:"flex",alignItems:"center",justifyContent:"center",
-            fontFamily:"monospace",fontSize:11,fontWeight:"bold",
-            background:rank===1?"linear-gradient(135deg,#ffd700,#b8860b)":rank===2?"linear-gradient(135deg,#c0c0c0,#808080)":rank===3?"linear-gradient(135deg,#cd7f32,#8b4513)":"rgba(40,60,90,0.6)",
-            color:rank<=3?"#fff":"#9abcd8",
-            boxShadow:rank<=3?"0 0 8px "+(rank===1?"rgba(255,215,0,0.5)":rank===2?"rgba(192,192,192,0.4)":"rgba(205,127,50,0.4)"):"none",
-            flexShrink:0
-          }}>{rank<=3?(rank===1?"🥇":rank===2?"🥈":"🥉"):"#"+rank}</div>
-        )}
-        <div style={{position:"relative",flexShrink:0}}>
-          <PlayerAvatar name={avatarName} state={stForAvatar} size={36}/>
-          {bm&&<div style={{position:"absolute",bottom:-2,right:-2,width:14,height:14,borderRadius:"50%",background:"rgba(8,14,28,0.95)",border:"1px solid "+bm.c+"99",display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,boxShadow:"0 0 4px "+bm.c+"66"}}>{bm.i}</div>}
-        </div>
-        <div style={{flex:1,minWidth:0}}>
-          <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:3}}>
-            <span style={{fontSize:11,color:pl.isMe?"#ffd080":"#c8e0ff",fontFamily:"monospace",fontWeight:"bold",letterSpacing:0.5,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:120}}>{pl.name||"Inhabitée"}</span>
-            {pl.isMe&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:"rgba(255,215,0,0.2)",border:"1px solid rgba(255,215,0,0.4)",color:"#ffd080",letterSpacing:1,fontWeight:"bold"}}>{"★ TOI"}</span>}
-            {pl.tag&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:pl.tag.color+"22",border:"1px solid "+pl.tag.color+"66",color:pl.tag.color,letterSpacing:1,fontWeight:"bold"}}>{pl.tag.emoji+" "+(pl&&pl.tag&&pl.tag.label?pl.tag.label:"?").toUpperCase()}</span>}
-          </div>
-          <div style={{fontSize:9,color:"#7090b0",fontFamily:"monospace",marginBottom:3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{"🪐 "+pl.planetName+" · "+pl.planet.type}{!pl.isMe&&"  ·  📍 "+fmtDistance(pl.distance)}</div>
-          {pl.state&&(
-            <div style={{display:"flex",alignItems:"center",gap:8,fontSize:8,fontFamily:"monospace",flexWrap:"wrap"}}>
-              <span style={{color:pl.tier.color,fontWeight:"bold"}}>{pl.tier.icon+" "+pl.tier.name}</span>
-              <span onClick={e=>{e.stopPropagation();setPowerInfo(pl);}} style={{color:"#88a8c8",cursor:"pointer",textDecoration:"underline",textDecorationStyle:"dotted",textDecorationColor:"rgba(136,168,200,0.4)"}}>{"⚡ "+powerFmt(pl.power)}</span>
-              {bm&&<span style={{color:bm.c,opacity:0.7}}>{bm.n}</span>}
-            </div>
-          )}
-          {!pl.state&&!pl.isMe&&<div style={{fontSize:8,color:"#5a7a98",fontStyle:"italic"}}>{"Empire débutant"}</div>}
-        </div>
-        <div style={{fontSize:11,color:"#5a7aa0",fontFamily:"monospace",letterSpacing:1,flexShrink:0}}>{"→"}</div>
-      </div>
-    );
+  const playerRow=(pl,rank)=>{
+    const bm=branchMeta[pl.branch];
+    return <article key={pl.idx} className={"gx-empire"+(pl.isMe?" self":"")}>
+      {rank&&<strong className="gx-rank">#{rank}</strong>}
+      <button className="gx-pick" onClick={()=>onPick(pl.idx)}>
+        <PlayerAvatar name={pl.name||"?"} state={pl.state||{}} size={33}/>
+        <span className="gx-id"><strong>{pl.name||"Inconnu"}{pl.isMe&&<em>Vous</em>}</strong>
+          <small>{pl.tier?.name||"Débutant"}{bm&&<span style={{color:bm.c}}> · {bm.n}</span>}</small>
+        </span>
+        <MiniWorld planet={pl.planet} generate={genMiniTexture}/>
+        <span className="gx-world"><strong>{pl.planetName}</strong><small>{pl.planet.type}</small></span>
+        <span className="gx-dist"><Icon name="distance" size={13}/>{pl.isMe?"Ici":fmtDistance(pl.distance)}</span>
+        <span className="gx-strength" style={{color:pl.tag?.color}} aria-label={pl.tag?"Menace "+pl.tag.label:undefined}>{pl.tag?.label}</span>
+      </button>
+      <button className="gx-power" aria-label={"Puissance de "+pl.name} disabled={!pl.state} onClick={()=>setPowerInfo(pl)}><Icon name="power" size={14}/>{powerFmt(pl.power)}</button>
+      <button aria-label={"Ouvrir "+pl.planetName} className="gx-next" onClick={()=>onPick(pl.idx)}><Icon name="next" size={15}/></button>
+    </article>;
   };
-
   return(
-    <div style={{flex:1,display:"flex",flexDirection:"column",minHeight:0}}>
-      {/* Sub-tabs */}
-      <div style={{display:"flex",justifyContent:"center",gap:0,padding:"12px 8px 0",flexShrink:0}}>
-        {[["empires","👤","Empires"],["wilds","🌱","Sauvages"],["ranking","🏆","Top"]].map(t=>{
-          const active=subTab===t[0];
-          return(
-            <button key={t[0]} onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setSubTab(t[0]);}} style={{
-              padding:"6px 14px",border:"none",cursor:"pointer",
-              background:active?"linear-gradient(180deg,rgba(60,120,200,0.25),rgba(30,80,160,0.15))":"transparent",
-              color:active?"#c8e8ff":"#5a7aa0",
-              fontFamily:"monospace",fontSize:10,letterSpacing:1.5,fontWeight:active?"bold":"normal",
-              borderBottom:active?"2px solid #4488cc":"2px solid transparent",
-              transition:"all 0.15s"
-            }}>{t[1]+" "+t[2].toUpperCase()}</button>
-          );
-        })}
-      </div>
-
-      {/* Search + sort (empires/wilds only) */}
-      {subTab!=="ranking"&&(
-        <div style={{display:"flex",gap:6,padding:"8px 10px",flexShrink:0}}>
-          <input type="text" placeholder={subTab==="empires"?"🔍 Rechercher un empire...":"🔍 Rechercher une planète..."} value={search} onChange={e=>setSearch(e.target.value)} style={{
-            flex:1,padding:"6px 10px",borderRadius:18,
-            border:"1px solid rgba(60,100,160,0.3)",
-            background:"rgba(6,12,24,0.7)",
-            color:"#c8e0ff",fontSize:16,
-            fontFamily:"monospace",outline:"none",minWidth:0
-          }}/>
-          {subTab==="empires"&&(
-            <select value={sort} onChange={e=>setSort(e.target.value)} style={{
-              padding:"6px 8px",borderRadius:18,
-              border:"1px solid rgba(60,100,160,0.3)",
-              background:"rgba(6,12,24,0.7)",
-              color:"#c8e0ff",fontSize:10,
-              fontFamily:"monospace",outline:"none",cursor:"pointer"
-            }}>
-              <option value="power">⚡ Puissance</option>
-              <option value="name">A-Z Nom</option>
-              <option value="distance">📍 Distance</option>
-            </select>
-          )}
-        </div>
-      )}
-
-      {/* Content area */}
-      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"4px 10px 90px"}}>
+    <div className="gx-directory">
+      <Tabs active={subTab} onChange={changeTab} items={[["empires","Empires"],["wilds","Sauvages"],["ranking","Top"]]}/>
+      {subTab!=="ranking"&&<div className="gx-filter">
+        <label><Icon name="search" size={16}/><input type="search" placeholder={subTab==="empires"?"Rechercher un empire ou une planète":"Rechercher une planète sauvage"} aria-label="Rechercher" value={search}
+            onChange={e=>{const value=e.target.value;memory[subTab]={search:value,offset:0};list.current.scrollTop=0;setSearch(value);}}/></label>
+        {subTab==="empires"&&<label><Icon name="sort" size={16}/><select aria-label="Trier par" value={sort} onChange={e=>{memory.sort=e.target.value;setSort(memory.sort);list.current.scrollTop=0;}}>
+          <option value="power">Puissance</option><option value="name">Nom</option><option value="distance">Distance</option>
+        </select></label>}
+      </div>}
+      <div className="gx-results gx-in" key={subTab} ref={list} onScroll={e=>{memory[subTab]={search,offset:e.currentTarget.scrollTop};}}>
         {subTab==="empires"&&(
           <div style={{display:"flex",flexDirection:"column",gap:6}}>
             {sortedPlayers.length===0?(
               <div style={{textAlign:"center",padding:"40px 20px",color:"#5a7aa0",fontFamily:"monospace",fontSize:10}}>{"Aucun empire trouvé"}</div>
-            ):sortedPlayers.map(pl=><PlayerCard key={pl.idx} pl={pl}/>)}
+            ):sortedPlayers.map(pl=>playerRow(pl))}
             <div style={{fontSize:8,color:"#3a5070",letterSpacing:1.5,textAlign:"center",padding:"8px 0",fontFamily:"monospace"}}>{filteredPlayers.length+" empire"+(filteredPlayers.length>1?"s":"")+" sur 50 emplacements"}</div>
           </div>
         )}
         {subTab==="wilds"&&(
           <div>
-            <div style={{fontSize:9,color:"#7a9ac0",fontFamily:"monospace",padding:"6px 4px 10px",lineHeight:1.5,fontStyle:"italic"}}>{"🌱 Les frontières sauvages sont des planètes vierges, prêtes à être colonisées par des Vaisseaux Colonisateurs."}</div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(150px,1fr))",gap:6}}>
+            <div className="gx-caption">Explorez ces mondes avec un vaisseau colonisateur.</div>
+            <div className="gx-wilds">
               {wilds.length===0?(
                 <div style={{gridColumn:"1/-1",textAlign:"center",padding:"40px 20px",color:"#5a7aa0",fontFamily:"monospace",fontSize:10}}>{"Aucune planète trouvée"}</div>
-              ):wilds.map(w=>{
-                const[c]=gc(w.p.type);
-                return(
-                  <div key={w.globalIdx} onClick={()=>onPick(w.globalIdx)} style={{
-                    display:"flex",alignItems:"center",gap:8,padding:"8px 10px",
-                    borderRadius:7,cursor:"pointer",
-                    background:w.isMyColony?"rgba(100,180,240,0.12)":"rgba(6,15,28,.6)",
-                    border:"1px solid "+(w.isMyColony?"#3060a0":"rgba(40,80,120,0.25)"),
-                    transition:"transform 0.1s"
-                  }}>
-                    <div style={{width:10,height:10,borderRadius:"50%",background:c,flexShrink:0,opacity:w.isMyColony?1:0.7,boxShadow:w.isMyColony?"0 0 6px "+c:"none"}}/>
-                    <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:10,color:w.isMyColony?"#aaccee":"#7090b0",fontFamily:"monospace",fontWeight:"bold",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{w.isMyColony?"🌱 ":""}{w.p.name}</div>
-                      <div style={{fontSize:8,color:w.isMyColony?"#6090c0":"#4a6a88",fontStyle:"italic"}}>{w.isMyColony?"Ma colonie":w.p.type}</div>
-                    </div>
-                  </div>
-                );
-              })}
+              ):wilds.map(w=>(
+                <button key={w.globalIdx} onClick={()=>onPick(w.globalIdx)}>
+                  <MiniWorld planet={w.p} generate={genMiniTexture}/>
+                  <span><strong>{w.p.name}</strong><small>{w.isMyColony?"Ma colonie":w.p.type}</small></span>
+                  <Icon name="next" size={14}/>
+                </button>
+              ))}
             </div>
             <div style={{fontSize:8,color:"#3a5070",letterSpacing:1.5,textAlign:"center",padding:"12px 0 0",fontFamily:"monospace"}}>{wilds.length+" planète"+(wilds.length>1?"s":"")+" sauvage"+(wilds.length>1?"s":"")}</div>
           </div>
         )}
         {subTab==="ranking"&&(
           <div>
-            <div style={{padding:"6px 4px 12px",fontSize:9,color:"#7a9ac0",fontFamily:"monospace",lineHeight:1.5,fontStyle:"italic"}}>{"🏆 Classement des empires les plus puissants de la galaxie."}{myRank>0&&" Tu es "+(myRank===1?"#1 🥇":myRank===2?"#2 🥈":myRank===3?"#3 🥉":"#"+myRank)+"."}</div>
+            <div className="gx-caption">Classement par puissance {myRank>0&&" · Votre rang #"+myRank}</div>
             {/* Podium for top 3 */}
             {ranked.length>=3&&(
               <div style={{display:"flex",alignItems:"flex-end",justifyContent:"center",gap:6,padding:"10px 0 16px",marginBottom:6,borderBottom:"1px dashed rgba(60,100,160,0.2)"}}>
                 {[1,0,2].map(podiumIdx=>{
                   const pl=ranked[podiumIdx];if(!pl)return null;
                   const place=podiumIdx+1;
-                  const stForAvatar=pl.isMe?(myState||{}):(pl.occupant?occupantState(pl.occupant):{profile:{},titles:[],cosmetics:[]});
+                  const stForAvatar=pl.state||{};
                   const heights=[84,68,56];
                   const colors=["#ffd700","#c0c0c0","#cd7f32"];
                   return(
@@ -12570,7 +12423,7 @@ function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed}
             )}
             {/* Rest of the ranking */}
             <div style={{display:"flex",flexDirection:"column",gap:6}}>
-              {ranked.slice(3,15).map((pl,i)=><PlayerCard key={pl.idx} pl={pl} rank={i+4}/>)}
+              {ranked.slice(ranked.length>=3?3:0).map((pl,i)=>playerRow(pl,i+(ranked.length>=3?4:1)))}
             </div>
             {ranked.length===0&&(
               <div style={{textAlign:"center",padding:"40px 20px",color:"#5a7aa0",fontFamily:"monospace",fontSize:10}}>{"Aucun empire pour l'instant"}</div>
@@ -12726,24 +12579,7 @@ function Dash({user,onOut}){
   const[anomalyToast,setAnomalyToast]=useState(null);
   const[showTechChoice,setShowTechChoice]=useState(false);
   const lastNotifIdsRef=useRef(new Set());
-  // Dock auto-hide on scroll inside Missions/Empire — shows up when scrolling up, hides when scrolling down
-  const[dockVisible,setDockVisible]=useState(true);
-  const lastScrollYRef=useRef(0);
-  const handleInlineScroll=(e)=>{
-    const el=e.target;
-    const y=el.scrollTop;
-    const maxY=el.scrollHeight-el.clientHeight;
-    // Ignore overscroll bounces (iOS): when y goes negative or above the max,
-    // the browser will animate back, generating fake "upward" scroll events that
-    // would incorrectly reveal the dock. We clamp and skip those.
-    if(y<0||y>maxY+1){lastScrollYRef.current=Math.max(0,Math.min(y,maxY));return;}
-    const dy=y-lastScrollYRef.current;
-    lastScrollYRef.current=y;
-    if(dy>3&&y>40)setDockVisible(false); // scroll down → hide
-    else if(dy<-3&&y<maxY-2)setDockVisible(true); // scroll up → show (only when not at the very bottom)
-    // Also show the dock when the user reaches the very top
-    if(y<=4)setDockVisible(true);
-  };
+  const directoryMemory=useRef({}),missionMemory=useRef({}),colonyOffset=useRef(0);
   // Watch for new anomaly notifications and display them as toasts
   useEffect(()=>{
     if(!myState||!myState.anomalyNotifs||myState.anomalyNotifs.length===0)return;
@@ -12774,10 +12610,7 @@ function Dash({user,onOut}){
       }
     }
   });
-  useEffect(()=>{
-    setDockVisible(true);
-    lastScrollYRef.current=0;
-  },[tab]);
+
   const[myState,setMyState]=useState(null);
   // Active planet: which of the user's planets is currently being managed.
   // null = natal planet (default); otherwise = global planet index of a colony.
@@ -13068,7 +12901,7 @@ function Dash({user,onOut}){
       })()}
       {panel&&myState&&<PlanetPanel planet={mine} userId={user.id} planets={planets} myIdx={idx} onClose={()=>setPanel(false)} onStateChange={handleStateChange} onViewPlanet={()=>{setPanel(false);setViewer(mine);}}/>}
       {/* Floating top HUD — translucent, hovers above the galaxy 3D. Hidden on Missions/Empire to free up space */}
-      {(tab==="galaxy"||tab==="players")&&<div style={{position:"absolute",top:0,left:0,right:0,zIndex:20,padding:"6px 8px",paddingLeft:"calc(8px + "+safeL+")",paddingRight:"calc(8px + "+safeR+")",pointerEvents:"none",height:48}}>
+      {(tab==="galaxy"||tab==="players")&&<div className="gx-hud" style={{position:"absolute",top:0,left:0,right:0,zIndex:20,padding:"6px 8px",paddingLeft:"calc(8px + "+safeL+")",paddingRight:"calc(8px + "+safeR+")",pointerEvents:"none",height:48}}>
         {/* Left: Avatar with branch badge */}
         <div style={{position:"absolute",top:6,left:"calc(8px + "+safeL+")",display:"flex",alignItems:"center",gap:8,pointerEvents:"auto"}}>
           {myState&&(()=>{
@@ -13083,7 +12916,7 @@ function Dash({user,onOut}){
                   <PlayerAvatar name={user.name} state={cosmeticState} size={32} onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();setShowProfile(true);}}/>
                   {bm&&<div style={{position:"absolute",bottom:-2,right:-2,width:14,height:14,borderRadius:"50%",background:"rgba(8,14,28,0.95)",border:"1px solid "+bm.c+"99",display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,boxShadow:"0 0 4px "+bm.c+"66"}}>{bm.i}</div>}
                 </div>
-                {myState&&myState.anomalies&&myState.anomalies.length>0?<div style={{padding:"4px 8px",background:"rgba(40,30,80,0.85)",border:"1px solid #6644aa",borderRadius:6,color:"#d8b8ff",fontSize:10,fontFamily:"monospace",fontWeight:"bold",letterSpacing:0.5,backdropFilter:"blur(4px)"}}>{"\u{1F30C}"} {myState.anomalies.length}</div>:null}
+                {!!myState?.anomalies?.length&&<div className="gx-anomaly"><Icon name="galaxy" size={15}/>{myState.anomalies.length}</div>}
               </div>
             );
           })()}
@@ -13100,31 +12933,29 @@ function Dash({user,onOut}){
             const r=eRatio(myState.buildings||{},mine,myState,myState.zones);
             const eCol=r<0.5?"#ff7050":r<1?"#ffcc40":"#7adda0";
             return(
-              <div style={{display:"flex",gap:10,fontSize:10,fontFamily:"monospace",alignItems:"center",padding:"6px 14px",background:"rgba(6,12,24,0.55)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",border:"1px solid rgba(60,100,160,0.25)",borderRadius:20,boxShadow:"0 2px 12px rgba(0,10,40,0.4)",whiteSpace:"nowrap"}}>
-                <span onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setSelResource("metal");}} style={{color:wM||"#9abcd8",cursor:"pointer",fontWeight:"bold"}}>{"⛏️ "}{fmt(mM)}</span>
-                <span onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setSelResource("crystal");}} style={{color:wC||"#7adfe8",cursor:"pointer",fontWeight:"bold"}}>{"💎 "}{fmt(mC)}</span>
-                <span onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setSelResource("deut");}} style={{color:wD||"#9adda0",cursor:"pointer",fontWeight:"bold"}}>{"⚗️ "}{fmt(mD)}</span>
-                <span onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setSelResource("energy");}} style={{color:eCol,cursor:"pointer",fontWeight:"bold"}}>{"⚡ "}{Math.round(r*100)+"%"}</span>
+              <div className="gx-resources">
+                <button aria-label="Métal" onClick={()=>{AudioEngine.safeSoftClick();setSelResource("metal");}} style={{color:wM||"#c4d6eb"}}><Icon name="metal" size={15}/><span key={fmt(mM)}>{fmt(mM)}</span></button>
+                <button aria-label="Cristal" onClick={()=>{AudioEngine.safeSoftClick();setSelResource("crystal");}} style={{color:wC||"#72e5fb"}}><Icon name="crystal" size={15}/><span key={fmt(mC)}>{fmt(mC)}</span></button>
+                <button aria-label="Deutérium" onClick={()=>{AudioEngine.safeSoftClick();setSelResource("deut");}} style={{color:wD||"#b3cdff"}}><Icon name="deut" size={15}/><span key={fmt(mD)}>{fmt(mD)}</span></button>
+                <button aria-label="Énergie" onClick={()=>{AudioEngine.safeSoftClick();setSelResource("energy");}} style={{color:eCol}}><Icon name="power" size={15}/><span key={Math.round(r*100)}>{Math.round(r*100)+"%"}</span></button>
               </div>
             );
           })()}
         </div>
       </div>}
-      <div style={{flex:1,overflow:"hidden",display:"flex",flexDirection:"column"}}>
+      <div className={"gx-pages "+(tab==="galaxy"?"map":"lists")}>
           <div hidden={tab!=="galaxy"} style={galaxyFS?{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:200,background:"#000005"}:{flex:1,overflow:"hidden",position:"relative"}}>
             {renderer?<GalaxyMap3D renderer={renderer} active={tab==="galaxy"&&!explorationMode&&!viewer&&!combatData} planets={planets} playerIdx={idx} myColonyIndices={colonyIndices} onSelect={pick} gSeed={gSeed}/>
               :<div role="status">{renderer===false?"WebGL indisponible. Relance Galaxia pour réessayer.":"Chargement de la galaxie…"}</div>
             }
-            <button onClick={()=>setGalaxyFS(f=>!f)} style={{position:"absolute",top:10,right:"calc(10px + "+safeR+")",padding:"5px 9px",background:"rgba(8,14,24,0.85)",border:"1px solid #1a3050",borderRadius:6,color:"#9abcd8",fontSize:11,cursor:"pointer",zIndex:10,backdropFilter:"blur(4px)"}}>{galaxyFS?"✕":"⛶"}</button>
-            <button disabled={!renderer} onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();setExplorationMode(true);}} style={{position:"absolute",bottom:12,left:"calc(110px + env(safe-area-inset-left,0px))",padding:"5px 11px",background:"linear-gradient(135deg,rgba(40,80,140,0.85),rgba(20,40,80,0.85))",border:"1px solid #4488cc",borderRadius:6,color:"#c8e0ff",fontSize:10,cursor:"pointer",zIndex:10,backdropFilter:"blur(4px)",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1}}>{"🚀 EXPLORER"}</button>
-
-            <div style={{position:"absolute",bottom:6,left:0,right:0,textAlign:"center",fontSize:8,color:"#1a2a3a",pointerEvents:"none"}}>GLISSER · 2 DOIGTS POUR DÉPLACER · CLIQUER</div>
+            <button className="gx-tool maximize" aria-label={galaxyFS?"Réduire":"Agrandir"} onClick={()=>setGalaxyFS(f=>!f)}><Icon name={galaxyFS?"close":"expand"}/></button>
+            <button disabled={!renderer} className="gx-tool explore" onClick={()=>{AudioEngine.safeClick();setExplorationMode(true);}}><Icon name="fly" size={16}/>Explorer</button>
           </div>
         {tab==="players"&&(
-          <PlayersPanel user={user} planets={planets} lp={lp} idx={idx} myState={myState} activePlanetIdx={activePlanetIdx} onPick={pick} gSeed={gSeed}/>
+          <PlayersPanel memory={directoryMemory.current} user={user} planets={planets} lp={lp} idx={idx} myState={myState} activePlanetIdx={activePlanetIdx} onPick={pick} gSeed={gSeed}/>
         )}
         {tab==="missions"&&myState&&(
-          <MissionsModal state={activePlanetIdx===null?myState:loadGS(user.id)} onClaim={handleClaimMission} onClose={()=>setTab("galaxy")} inline={true} onScroll={handleInlineScroll}/>
+          <MissionsModal memory={missionMemory.current} state={activePlanetIdx===null?myState:loadGS(user.id)} onClaim={handleClaimMission} onClose={()=>setTab("galaxy")} inline={true}/>
         )}
         {tab==="empire"&&(()=>{
           const natSt=loadGS(user.id);
@@ -13134,36 +12965,21 @@ function Dash({user,onOut}){
             return(<div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",color:"#5a7aa0",fontFamily:"monospace",fontSize:11,letterSpacing:1.5}}>{"Aucune colonie pour l'instant."}</div>);
           }
           return(
-            <EmpireModal userId={user.id} planets={planets} natalIdx={idx} activePlanetIdx={activePlanetIdx} onSwitch={newIdx=>{setActivePlanetIdx(newIdx);setTab("galaxy");}} onClose={()=>setTab("galaxy")} inline={true} onScroll={handleInlineScroll}/>
+            <EmpireModal offset={colonyOffset} userId={user.id} planets={planets} natalIdx={idx} activePlanetIdx={activePlanetIdx} onSwitch={newIdx=>{setActivePlanetIdx(newIdx);setTab("galaxy");}} onClose={()=>setTab("galaxy")} inline={true}/>
           );
         })()}
       </div>
-      {/* Floating bottom dock — circular icons in a translucent pill */}
-      <div style={{position:"absolute",bottom:"calc(14px + env(safe-area-inset-bottom,0px))",left:0,right:0,zIndex:20,display:"flex",justifyContent:"center",pointerEvents:"none",opacity:dockVisible?1:0,transform:"translateY("+(dockVisible?"0":"30px")+")",transition:"opacity 0.25s ease-out, transform 0.25s ease-out"}}>
-        <div style={Object.assign({display:"flex",gap:6,padding:"7px 11px",background:tab==="galaxy"||tab==="players"?"rgba(6,12,24,0.6)":"rgba(6,12,24,0.95)",border:"1px solid rgba(60,100,160,0.3)",borderRadius:32,boxShadow:"0 4px 20px rgba(0,10,40,0.5)",pointerEvents:"auto"},(tab==="galaxy"||tab==="players")?{backdropFilter:"blur(14px)",WebkitBackdropFilter:"blur(14px)"}:{})}>
+      <div className="gx-dock-wrap">
           {(()=>{
             const natSt=activePlanetIdx===null?myState:loadGS(user.id);
             const activeMissions=natSt?getActiveMissions(natSt):[];
             const readyCount=activeMissions.filter(m=>!m._locked&&m.check(natSt)).length;
             const empCount=(natSt&&natSt.empire&&natSt.empire.length)||0;
-            const dockBtn=(opts)=>{
-              const{icon,label,active,onClick,badge,badgeColor}=opts;
-              return(
-                <button onClick={onClick} style={{position:"relative",width:46,height:46,borderRadius:"50%",border:"1px solid "+(active?"rgba(120,180,240,0.6)":"rgba(60,90,140,0.25)"),background:active?"linear-gradient(135deg,rgba(60,120,200,0.4),rgba(30,80,160,0.3))":"transparent",color:active?"#c8e8ff":"#7090b8",fontSize:18,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:"monospace",transition:"all 0.15s",boxShadow:active?"0 0 12px rgba(80,140,240,0.4)":"none"}} title={label}>
-                  <span style={{lineHeight:1}}>{icon}</span>
-                  {badge>0&&<span style={{position:"absolute",top:-2,right:-2,minWidth:16,height:16,padding:"0 4px",background:badgeColor||"#44aa66",color:"#fff",fontSize:8,fontWeight:"bold",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 0 6px "+(badgeColor||"rgba(68,170,102,0.9)")}}>{badge}</span>}
-                </button>
-              );
-            };
-            return(<div style={{display:"flex",gap:4,alignItems:"center"}}>
-              {dockBtn({icon:"🌌",label:"Galaxie",active:tab==="galaxy",onClick:()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setTab("galaxy");}})}
-              {dockBtn({icon:activePlanetIdx!==null?"🌱":"🪐",label:"Planète",onClick:()=>{AudioEngine.safeClick();setViewer(mine);}})}
-              {dockBtn({icon:"👥",label:"Joueurs",active:tab==="players",onClick:()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setTab("players");}})}
-              {empCount>0&&dockBtn({icon:"🏛️",label:"Empire",active:tab==="empire",onClick:()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setTab("empire");},badge:empCount+1,badgeColor:"#3a7ac0"})}
-              {dockBtn({icon:"📋",label:"Missions",active:tab==="missions",onClick:()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setTab("missions");},badge:readyCount,badgeColor:"#44aa66"})}
-            </div>);
+            return <Dock tab={tab} colonies={empCount} ready={readyCount}
+              open={()=>{AudioEngine.safeClick();setViewer(mine);}}
+              select={id=>{AudioEngine.safeSoftClick();setTab(id);}}/>;
           })()}
-        </div>
+
       </div>
       {myState&&myState.needsQGPlacement&&(
         <QGPlacementModal state={myState} planet={mine} onPlace={handleQGPlacement}/>
@@ -13216,10 +13032,10 @@ function AudioControls({onLogout}){
   const handleMusic=v=>{startAudio();setMusicVol(v);AudioEngine.setMusicVol(v);};
   const handleSfx=v=>{startAudio();setSfxVol(v);AudioEngine.setSfxVol(v);};
 
-  const _rs4={position:"fixed",bottom:16,right:"calc(16px + env(safe-area-inset-right,0px))",zIndex:9000,display:"flex",flexDirection:"column-reverse",alignItems:"flex-end",gap:8,pointerEvents:"all"};
+  const _rs4={position:"fixed",bottom:16,right:"calc(16px + env(safe-area-inset-right,0px))",zIndex:showPanel?9000:25,display:"flex",flexDirection:"column-reverse",alignItems:"flex-end",gap:8,pointerEvents:"all"};
   
   
-  return(<div style={_rs4}>
+  return(<div className="gx-audio" style={_rs4}>
       {showPanel&&(<div onClick={(e)=>{if(e.target===e.currentTarget)setShowPanel(false);}} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:8999,background:"rgba(0,0,0,0.3)"}}/>)}
       {showPanel&&(
         <div style={{background:"rgba(4,10,24,.98)",border:"1px solid #1a3a60",borderRadius:14,padding:"14px 16px",width:220,boxShadow:"0 0 30px rgba(0,10,50,.9)",maxHeight:"80vh",overflow:"auto",WebkitOverflowScrolling:"touch"}}>
@@ -13255,11 +13071,7 @@ function AudioControls({onLogout}){
           )}
         </div>
       )}
-      <button
-        onClick={()=>{setShowPanel(p=>!p);}}
-        style={{width:40,height:40,borderRadius:"50%",border:"1px solid "+(muted?"#662222":"#1a3050"),background:muted?"rgba(40,10,10,.95)":"rgba(6,14,28,.95)",color:muted?"#ff7070":"#4a7aaa",fontSize:17,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 0 10px rgba(0,10,40,.8)"}}>
-        {muted?"🔇":"⚙️"}
-      </button>
+      <button className="gx-tool settings" aria-label="Réglages" onClick={()=>setShowPanel(p=>!p)}><Icon name={muted?"muted":"settings"}/></button>
     </div>
   );
 }
