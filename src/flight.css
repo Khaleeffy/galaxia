@@ -1,0 +1,50 @@
+.gx-flight{
+ --glass:linear-gradient(145deg,#172e47db,#030c19df);
+ --line:1px solid #85d6ff4a;
+ --bottom:calc(14px + var(--gx-bottom));
+ position:absolute;inset:calc(10px + env(safe-area-inset-top,0px)) calc(16px + var(--gx-right)) 0 calc(16px + var(--gx-left));
+ pointer-events:none;color:#edfaff;font:12px var(--gx-font);font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+.gx-flight *{box-sizing:border-box}
+.gx-flight button,.gx-flight aside,.gx-flight section,.gx-stick{
+ background:var(--glass);border:var(--line);border-radius:16px;box-shadow:inset 0 1px #ffffff0f,0 5px 16px #0003;
+}
+.gx-flight button,.gx-stick,.gx-pan{
+ pointer-events:auto;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.gx-flight button{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-width:42px;min-height:42px;padding:0 12px;
+ font:600 12px var(--gx-font);color:#e2f5ff;transition:background-color .12s,box-shadow .12s;
+}
+.gx-flight svg{color:#90e6ff}
+.gx-flight header,.gx-flight nav,.gx-flight footer{display:flex;gap:6px}
+.gx-flight aside{position:absolute;right:0;top:0;padding:9px 13px;color:#b1ccdf;font-size:11px;min-width:139px}
+.gx-flight aside b{font-size:17px;color:white}
+.gx-flight small{color:#8ceaff;font-size:10px}
+.gx-flight aside div{background:#a5dbff30;height:3px;margin:6px 0;border-radius:4px;overflow:hidden}
+.gx-flight aside i{display:block;height:100%;background:#74eaff;transform-origin:left;transition:transform .1s}
+.gx-flight aside button{margin-top:5px;color:#dac4ff;width:100%}
+.gx-thrust{position:absolute;bottom:var(--bottom);display:grid;grid-template-columns:repeat(2,1fr);gap:7px;align-items:center}
+.gx-thrust button{width:66px;height:60px;flex-direction:column;gap:2px;font-size:11px;border-radius:21px}
+.gx-thrust button:nth-child(odd){background:linear-gradient(155deg,#225679de,#081930da);border-color:#77d9ff80}
+.gx-thrust button:nth-child(2) svg{color:#c6a5ff}
+.gx-thrust button:last-child svg{color:#ffa98e}
+.gx-thrust button:disabled{opacity:.65}
+.gx-flight button:active,.gx-flight button[aria-pressed=true],.gx-flight button[aria-expanded=true]{background:#19698c;border-color:#95faff;box-shadow:0 0 20px #44deff43,inset 0 0 12px #80faff33}
+.gx-stick{display:grid;place-items:center;position:absolute;right:0;bottom:var(--bottom);border-radius:50%;width:clamp(115px,34vh,155px);aspect-ratio:1;background:radial-gradient(circle,#2f80af50,#06112488)}
+.gx-stick:before,.gx-stick:after{content:'';position:absolute;inset:12%;border-radius:50%;border:1px dashed #91dfff48}
+.gx-stick:after{inset:4%;border:2px solid #87dfff73;clip-path:polygon(47% 0,53% 0,53% 47%,100% 47%,100% 53%,53% 53%,53% 100%,47% 100%,47% 53%,0 53%,0 47%,47% 47%)}
+.gx-stick i{width:32%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#acefff,#286ca8a1 40%,#113751);border:1px solid #a7efff;box-shadow:0 0 18px #3cbfff77}
+.gx-flight footer,.gx-flight section,.gx-aim{position:absolute;left:50%;transform:translateX(-50%)}
+.gx-flight footer{bottom:var(--bottom);align-items:center;flex-direction:column}
+.gx-flight section{top:0;background:#061424ef;padding:10px 12px;pointer-events:auto;color:#afcde0}
+.gx-flight section strong{color:white;font-size:15px}
+.gx-flight section div{margin:3px 30px 8px 0}
+.gx-flight section>button{position:absolute;right:4px;top:1px;background:none;border:none;box-shadow:none}
+.gx-flight nav button{min-height:39px;font-size:11px;padding:0 10px;border-radius:11px;white-space:nowrap}
+.gx-aim{width:19px;height:19px;top:calc(50% - 15px);border:1px solid #ddfaff96;border-radius:50%;background:radial-gradient(circle,#fff 1px,transparent 2px);box-shadow:0 0 4px #0009}
+.gx-pan{position:fixed;inset:0}
+.gx-return{position:relative;opacity:.65}
+@media(max-width:960px){.gx-flight header button{font-size:0;gap:0;padding:0}}
+@media(max-width:680px){.gx-flight section{top:57px}.gx-flight footer nav{flex-direction:column}.gx-flight footer button{font-size:0;gap:0}.gx-flight footer nav button{font-size:11px}}
+@media(orientation:portrait){.gx-flight section{top:100px}.gx-flight footer{bottom:calc(160px + var(--gx-bottom))}.gx-flight footer button{font-size:12px;gap:5px}}

@@ -1,3 +1,6 @@
+import FlightUI from './FlightUI';
+import {pilot,fly,stop,manual,syncAngles,selectWorld} from './pilot';
+import {flightView} from './flightView';
 import {Icon,Dock,Command,Tabs,MiniWorld} from "./Menus";
 import {hubGlobe,hubView,arrangeLabels} from "./hubGlobe";
 import { orbitalLife, beltRadius } from "./orbitalLife";
@@ -7692,30 +7695,15 @@ function CombatResultModal({result,targetPlanet,testMode,onClose}){
   );
 }
 
-function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,myState,onLaunchAnomalyFleet,onClose}){
+function ExplorationMode({owner,inspect,renderer,startIndex,planets,playerIdx,gSeed,anomalies,myState,onLaunchAnomalyFleet,onClose}){
 
   const nightWorld=planets.findIndex(p=>!p.isWild&&p.type==='Forestière');
   const eclipseWorld=[...borealIndices(planets,gSeed),...planets.keys()].find(i=>planets[i].moons>0);
   const mountRef=useRef();
   const stateRef=useRef({});
-  const ctrlRef=useRef({
-    // Camera state
-    yaw:0,pitch:0,
-    // Movement state
-    velocity:null,    // THREE.Vector3, set after THREE loads
-    targetThrust:0,   // 0 to 1
-    currentThrust:0,
-    // Joystick state
-    joyActive:false,joyX:0,joyY:0,joyCenterX:0,joyCenterY:0,joyRadius:0,joyTouchId:null,
-    // Thrust button state
-    thrustActive:false,thrustTouchId:null,
-    // Brake button state
-    brakeActive:false,brakeTouchId:null,
-    // HUD
-    speed:0,nearestPlanet:null,nearestDist:0
-  });
-  const [hud,setHud]=useState({speed:0,nearest:"",dist:0,anomNear:null,anomDist:0,radarAngle:0,radarTotal:0,radarVertical:0});
-  const [radarOn,setRadarOn]=useState(true);
+  const ctrlRef=useRef(null);
+  if(!ctrlRef.current)ctrlRef.current={...pilot(),camera:0};
+  const [hud,setHud]=useState({speed:0,dist:0});
   const [analyzeModal,setAnalyzeModal]=useState(null); // null or {anomaly}
 
   useLayoutEffect(()=>{
@@ -7724,7 +7712,7 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
     // Scene + camera
     const scene=new T.Scene();
     const cam=new T.PerspectiveCamera(75,W/H,0.08,5000);
-    ctrlRef.current.velocity=new T.Vector3(0,0,0);
+
 
     // ── World scale: ×15 vs galaxy view ──
     const SCALE=15;
@@ -7739,6 +7727,7 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
     sGr.addColorStop(1,"rgba(255,255,255,0)");
     sCtx.fillStyle=sGr;sCtx.fillRect(0,0,32,32);
     const starTex=new T.CanvasTexture(starCv);
+    const rig=flightView(scene,cam,starTex);
 
     // Star layers — far background, smaller pixel sizes
     const starLayers=[];
@@ -7891,8 +7880,7 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
       const myPlanetPos=chosen.pos;
       const control=ctrlRef.current;
       control.velocity.set(0,0,0);
-      Object.assign(control,{joyActive:false,joyX:0,joyY:0,joyTouchId:null,thrustActive:false,brakeActive:false,
-        targetThrust:0,currentThrust:0,speed:0});
+      stop(control);control.target=null;
       const radial=myPlanetPos.clone().normalize();
       const up=new T.Vector3(0,1,0);
       const offset=radial.clone().cross(up).normalize()
@@ -7912,68 +7900,33 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
         cam.lookAt(myPlanetPos);
       }
       // Initialize yaw/pitch from camera orientation
-      const dir=new T.Vector3();cam.getWorldDirection(dir);
-      ctrlRef.current.yaw=Math.atan2(-dir.x,-dir.z);
-      ctrlRef.current.pitch=Math.asin(dir.y);
+      syncAngles(control,cam);
     };
 
     // ── Animation loop ──
     let af=0,lastT=performance.now(),hudT=0;
     const tmpVec=new T.Vector3();
-    const fwdVec=new T.Vector3();
+
     const animate=()=>{
       const now=performance.now();
       const dt=Math.min(0.1,(now-lastT)/1000);
       lastT=now;
       const c=ctrlRef.current;
 
-      // ── Apply yaw/pitch from joystick to camera quaternion ──
-      // Joystick X → yaw rotation rate
-      // Joystick Y → pitch rotation rate
-      const yawSpeed=1.6;   // rad/sec at full deflection
-      const pitchSpeed=1.2;
-      if(c.joyActive){
-        c.yaw-=c.joyX*yawSpeed*dt;
-        c.pitch-=c.joyY*pitchSpeed*dt;
-        // No clamp — full vertical freedom (like planet hub).
-      }
-      // Apply yaw/pitch to camera (Euler order YXZ)
-      const e=new T.Euler(c.pitch,c.yaw,0,"YXZ");
-      cam.quaternion.setFromEuler(e);
-
-      // ── Thrust + velocity ──
-      const targetThrust=c.thrustActive?1:(c.brakeActive?-0.5:0);
-      // Smooth thrust ramp
-      const accelRate=2.2; // how fast thrust ramps
-      c.currentThrust+=(targetThrust-c.currentThrust)*Math.min(1,accelRate*dt);
-
-      // Get camera forward direction
-      cam.getWorldDirection(fwdVec);
-      const MAX_SPEED=22;       // units/sec at full thrust
-      const ACCEL=18;           // velocity change rate
-      const DRAG=0.6;           // damping per second when no thrust
-      // Apply thrust as acceleration along forward
-      tmpVec.copy(fwdVec).multiplyScalar(c.currentThrust*ACCEL*dt);
-      c.velocity.add(tmpVec);
-      // Apply drag (always; gentle space friction so velocity decays)
-      c.velocity.multiplyScalar(Math.max(0,1-DRAG*dt));
-      // Clamp speed
-      const sp=c.velocity.length();
-      if(sp>MAX_SPEED)c.velocity.multiplyScalar(MAX_SPEED/sp);
-      c.speed=sp;
-      // Apply velocity
-      cam.position.addScaledVector(c.velocity,dt);
-      // Do not fly through a planet or its near clipping plane.
-      for(const {pos,size,mesh} of planetMeshes){
-        const radius=size*1.14+.09;
-        if(cam.position.distanceToSquared(pos)<radius*radius){
-          tmpVec.subVectors(cam.position,pos).normalize();
-          cam.position.copy(pos).addScaledVector(tmpVec,radius);
-          c.velocity.addScaledVector(tmpVec,-Math.min(0,c.velocity.dot(tmpVec)));
+      const steps=Math.max(1,Math.ceil(dt*100));
+      for(let step=0;step<steps;step++){
+        if(dt>0)fly(c,cam,planetMeshes[c.target],dt/steps);
+        // Do not fly through a planet or its near clipping plane.
+        for(const {pos,size,mesh} of planetMeshes){
+          const radius=size*1.14+(c.camera===1 ? .09 : .63);
+          if(cam.position.distanceToSquared(pos)<radius*radius){
+            tmpVec.subVectors(cam.position,pos).normalize();
+            cam.position.copy(pos).addScaledVector(tmpVec,radius);
+            c.velocity.addScaledVector(tmpVec,-Math.min(0,c.velocity.dot(tmpVec)));
+          }
+          if(!step)mesh.rotation.y=mesh.userData.angle+now*.000022;
         }
-        mesh.rotation.y=mesh.userData.angle+now*.000022;
       }
-
       life.update(cam,c.velocity,dt);
       // ── Recycle dust around camera so it always feels populated ──
       // When particles drift out of bubble, respawn them in shell around camera
@@ -7996,8 +7949,9 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
       }
       dust.geometry.attributes.position.needsUpdate=true;
 
-      updateDetail(planetMeshes,cam,performance.now());
-      sky.update(cam,planetMeshes);
+      rig.update(c,dt,now);
+      updateDetail(planetMeshes,rig.view,now);
+      sky.update(rig.view,planetMeshes);
       // ── HUD: track nearest planet ──
       // Anomaly detection: progressive fade-in within 18 unit radius
       var DETECT_R=35;
@@ -8032,15 +7986,14 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
         }
       }
       hudT+=dt;
-      if(hudT>0.25){
+      if(hudT>=.1){
         hudT=0;
         let bestDist=1e9,bestP=null;
         planetMeshes.forEach(pm=>{
           const dd=cam.position.distanceTo(pm.pos);
           if(dd<bestDist){bestDist=dd;bestP=pm.planet;}
         });
-        c.nearestPlanet=bestP;
-        c.nearestDist=bestDist;
+
         // Find nearest anomaly within detection radius (for HUD detection text)
         var nearAnom=null,nearAnomDist=1e9;
         for(var aj=0;aj<anomMeshes.length;aj++){
@@ -8051,39 +8004,21 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
             nearAnom=amj.anom;
           }
         }
-        // For radar: nearest anomaly globally (no radius cap) + angle relative to camera facing
-        var radarAnom=null,radarDist=1e9;
-        for(var ak=0;ak<anomMeshes.length;ak++){
-          var amk=anomMeshes[ak];
-          var adk=cam.position.distanceTo(amk.pos);
-          if(adk<radarDist){radarDist=adk;radarAnom=amk;}
-        }
-        var radarAngleVal=0;
-        var radarVerticalVal=0; // -1 (way below) to +1 (way above), 0 = same height
-        if(radarAnom){
-          // Vector from camera to anomaly (XZ plane only — top-down compass)
-          var dx=radarAnom.pos.x-cam.position.x;
-          var dz=radarAnom.pos.z-cam.position.z;
-          var dy=radarAnom.pos.y-cam.position.y;
-          // Camera's forward yaw direction (0 = looking +Z by default)
-          var camYaw=Math.atan2(-dx,-dz)+c.yaw;
-          // Compute relative angle: atan2(dx,dz) gives world angle, subtract camera yaw
-          var worldAngle=Math.atan2(dx,-dz);
-          radarAngleVal=worldAngle-(-c.yaw);
-          // Vertical indicator: ratio dy / horizontal_dist, clamped to [-1, 1]
-          var hDist=Math.sqrt(dx*dx+dz*dz);
-          if(hDist>0.5){
-            radarVerticalVal=Math.max(-1,Math.min(1,dy/hDist));
-          } else {
-            // Very close horizontally — just sign
-            radarVerticalVal=dy>0?1:(dy<0?-1:0);
-          }
-        }
-        setHud({speed:Math.round(c.speed*10)/10,nearest:bestP?bestP.name:"",dist:Math.round(bestDist),anomNear:nearAnom,anomDist:Math.round(nearAnomDist),radarAngle:radarAngleVal,radarTotal:anomMeshes.length,radarVertical:radarVerticalVal});
+        const target=planetMeshes[c.target];
+        const sign=!c.mode&&c.velocity.dot(cam.getWorldDirection(tmpVec))<-.01?-1:1;
+        setHud({speed:sign*c.velocity.length(),nearest:bestP?.name,dist:Math.round(bestDist),
+          anomNear:nearAnom,anomDist:Math.ceil(nearAnomDist),target:c.target,
+          range:target?cam.position.distanceTo(target.pos).toFixed(1):null,mode:c.mode});
       }
 
-      renderer.render(scene,cam);
+      renderer.render(scene,rig.view);
       af=requestAnimationFrame(animate);
+    };
+    stateRef.current.select=(x,y)=>{
+      const c=ctrlRef.current;
+      const i=selectWorld(rig.view,planetMeshes,x,y,div.clientWidth,div.clientHeight);
+      if(i!==c.target)manual(c);
+      c.target=i;hudT=1;
     };
     stateRef.current.visit=(index,mode)=>{
       focus(index,mode);hudT=1;lastT=performance.now();
@@ -8106,207 +8041,16 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
     if(startIndex!==null)return stateRef.current.start(startIndex);
   },[startIndex,renderer,planets,playerIdx,gSeed]);
 
-  // ── Touch handlers for joystick ──
-  const onJoyStart=(e)=>{
-    e.preventDefault&&e.preventDefault();
-    // Use changedTouches to grab the NEW finger that just landed,
-    // not e.touches[0] which could be a finger held elsewhere (e.g. thrust button)
-    const t=e.changedTouches?e.changedTouches[0]:e;
-    const rect=e.currentTarget.getBoundingClientRect();
-    const c=ctrlRef.current;
-    c.joyCenterX=rect.left+rect.width/2;
-    c.joyCenterY=rect.top+rect.height/2;
-    c.joyRadius=rect.width/2;
-    c.joyActive=true;
-    c.joyTouchId=e.changedTouches?t.identifier:null;
-    // Apply initial position from this specific touch
-    const dx=t.clientX-c.joyCenterX,dy=t.clientY-c.joyCenterY;
-    const len=Math.sqrt(dx*dx+dy*dy);
-    const max=c.joyRadius;
-    if(len>max){c.joyX=dx/len;c.joyY=dy/len;}
-    else{c.joyX=dx/max;c.joyY=dy/max;}
-    const DZ=0.12;
-    if(Math.abs(c.joyX)<DZ)c.joyX=0;
-    if(Math.abs(c.joyY)<DZ)c.joyY=0;
-  };
-  const onJoyMove=(e)=>{
-    e.preventDefault&&e.preventDefault();
-    const c=ctrlRef.current;
-    if(!c.joyActive)return;
-    let t=null;
-    if(e.touches){
-      for(let i=0;i<e.touches.length;i++)if(e.touches[i].identifier===c.joyTouchId){t=e.touches[i];break;}
-      if(!t)return;
-    }else t=e;
-    const dx=t.clientX-c.joyCenterX,dy=t.clientY-c.joyCenterY;
-    const len=Math.sqrt(dx*dx+dy*dy);
-    const max=c.joyRadius;
-    if(len>max){c.joyX=dx/len;c.joyY=dy/len;}
-    else{c.joyX=dx/max;c.joyY=dy/max;}
-    // Dead zone
-    const DZ=0.12;
-    if(Math.abs(c.joyX)<DZ)c.joyX=0;
-    if(Math.abs(c.joyY)<DZ)c.joyY=0;
-  };
-  const onJoyEnd=(e)=>{
-    e.preventDefault&&e.preventDefault();
-    const c=ctrlRef.current;
-    // Only clear if our tracked finger is the one that lifted
-    if(e.changedTouches&&c.joyTouchId!==null){
-      let ourFingerLifted=false;
-      for(let i=0;i<e.changedTouches.length;i++){
-        if(e.changedTouches[i].identifier===c.joyTouchId){ourFingerLifted=true;break;}
-      }
-      if(!ourFingerLifted)return;
-    }
-    c.joyActive=false;c.joyX=0;c.joyY=0;c.joyTouchId=null;
-  };
-
-  // ── Touch handlers for thrust button ──
-  const onThrustStart=(e)=>{e.preventDefault&&e.preventDefault();ctrlRef.current.thrustActive=true;};
-  const onThrustEnd=(e)=>{e.preventDefault&&e.preventDefault();ctrlRef.current.thrustActive=false;};
-
-  // ── Brake (reverse) handlers ──
-  const onBrakeStart=(e)=>{e.preventDefault&&e.preventDefault();ctrlRef.current.brakeActive=true;};
-  const onBrakeEnd=(e)=>{e.preventDefault&&e.preventDefault();ctrlRef.current.brakeActive=false;};
 
   return(
     <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:300,background:"#000005",overflow:"hidden",touchAction:"none"}}>
       {/* 3D scene */}
-      <div ref={mountRef} style={{position:"absolute",top:0,left:0,width:"100%",height:"100%"}}/>
-
-      {/* Top HUD */}
-      <div style={{position:"absolute",top:"calc(10px + env(safe-area-inset-top,0px))",left:"calc(10px + env(safe-area-inset-left,0px))",right:"calc(10px + env(safe-area-inset-right,0px))",display:"flex",justifyContent:"space-between",alignItems:"flex-start",pointerEvents:"none",zIndex:5}}>
-        <button onClick={onClose} style={{padding:"8px 12px",background:"rgba(8,14,24,0.85)",border:"1px solid #1a3050",borderRadius:6,color:"#9abcd8",fontSize:11,cursor:"pointer",pointerEvents:"auto",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,backdropFilter:"blur(4px)"}}>{"← SORTIR"}</button>
-        <div style={{padding:"8px 12px",background:"rgba(8,14,24,0.85)",border:"1px solid #1a3050",borderRadius:6,color:"#9abcd8",fontSize:9,fontFamily:"monospace",letterSpacing:1,backdropFilter:"blur(4px)",textAlign:"right",lineHeight:1.5}}>
-          <div style={{color:"#7adfe8",fontWeight:"bold"}}>{"VITESSE: "+hud.speed.toFixed(1)+" U/S"}</div>
-          {hud.nearest?<div style={{color:"#9adda0",fontSize:8,marginTop:2}}>{"PROCHE: "+hud.nearest+" ("+hud.dist+"U)"}</div>:null}
-          {hud.anomNear?<div style={{color:"#d8b8ff",fontSize:8,marginTop:2,fontWeight:"bold"}}>{"\u{1F30C} ANOMALIE À "+hud.anomDist+"U"}</div>:null}
-          {hud.anomNear&&hud.anomDist<=8?<button onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();setAnalyzeModal({anomaly:hud.anomNear});}} style={{marginTop:6,padding:"6px 12px",background:"linear-gradient(135deg,rgba(80,50,140,0.9),rgba(50,30,90,0.9))",border:"1px solid #aa66ff",borderRadius:6,color:"#fff",fontSize:10,cursor:"pointer",pointerEvents:"auto",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,backdropFilter:"blur(4px)",boxShadow:"0 0 8px rgba(170,100,255,0.5)"}}>{"\u{1F50D} ANALYSER"}</button>:null}
-        </div>
-      </div>
-
-      <style>{`
-        .destinations{position:absolute;display:flex;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);gap:4px;z-index:6;pointer-events:auto}
-        .destinations button{white-space:nowrap;cursor:pointer;color:#d4edff;background:#07101fdb;border:1px solid #749ccc50;padding:10px 11px;border-radius:20px;font:12px system-ui}
-        .destinations button:active{background:#324769}
-        @media(max-width:680px){.destinations{bottom:calc(164px + env(safe-area-inset-bottom,0px))}}
-      `}</style>
-      <nav className="destinations" aria-label="Destinations en vol">
-        <button onClick={()=>stateRef.current.visit(nightWorld<0?playerIdx:nightWorld,'night')}>Côté nuit</button>
-        <button onClick={()=>stateRef.current.visit(eclipseWorld,'eclipse')}>Éclipse</button>
-        <button onClick={()=>stateRef.current.visit(0,'belt')}>Astéroïdes</button>
-      </nav>
-      {/* Crosshair */}
-      <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",pointerEvents:"none",zIndex:4}}>
-        <div style={{width:24,height:24,border:"1px solid rgba(150,200,255,0.4)",borderRadius:"50%",position:"relative"}}>
-          <div style={{position:"absolute",top:11,left:-2,width:4,height:1,background:"rgba(150,200,255,0.6)"}}/>
-          <div style={{position:"absolute",top:11,right:-2,width:4,height:1,background:"rgba(150,200,255,0.6)"}}/>
-          <div style={{position:"absolute",left:11,top:-2,width:1,height:4,background:"rgba(150,200,255,0.6)"}}/>
-          <div style={{position:"absolute",left:11,bottom:-2,width:1,height:4,background:"rgba(150,200,255,0.6)"}}/>
-        </div>
-      </div>
-
-      {/* Radar/compass — points toward nearest anomaly. Top-center, can be toggled off. */}
-      {radarOn&&hud.radarTotal>0?(
-        <div style={{position:"absolute",top:"calc(75px + env(safe-area-inset-top,0px))",left:"50%",transform:"translateX(-50%)",pointerEvents:"none",zIndex:5}}>
-          <div style={{width:60,height:60,borderRadius:"50%",border:"1px solid rgba(180,140,220,0.5)",background:"rgba(20,15,35,0.7)",position:"relative",backdropFilter:"blur(4px)"}}>
-            <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%) rotate("+(hud.radarAngle)+"rad)",width:2,height:24,background:"linear-gradient(to top,rgba(180,140,220,0.2),#d8b8ff)",transformOrigin:"center bottom",marginTop:-12}}/>
-            <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",width:6,height:6,borderRadius:"50%",background:"#d8b8ff",boxShadow:"0 0 8px #d8b8ff"}}/>
-            {/* Vertical indicator — triangle pointing up/down based on dy */}
-            {Math.abs(hud.radarVertical)>0.05?(
-              <div style={{position:"absolute",left:"50%",transform:"translateX(-50%)",fontSize:14,color:"#d8b8ff",opacity:0.4+Math.abs(hud.radarVertical)*0.6,fontWeight:"bold",lineHeight:1,textShadow:"0 0 6px #d8b8ff",top:hud.radarVertical>0?-2:undefined,bottom:hud.radarVertical<0?-2:undefined}}>{hud.radarVertical>0?"▲":"▼"}</div>
-            ):null}
-          </div>
-          <div style={{textAlign:"center",fontSize:8,color:"#d8b8ff",fontFamily:"monospace",letterSpacing:1,marginTop:4,fontWeight:"bold"}}>{"\u{1F30C} RADAR"}</div>
-        </div>
-      ):null}
-
-      {/* Radar toggle button — top center, always available if there are anomalies */}
-      {hud.radarTotal>0?(
-        <button onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();setRadarOn(!radarOn);}} style={{position:"absolute",top:"calc(10px + env(safe-area-inset-top,0px))",left:"50%",transform:"translateX(-50%)",padding:"6px 10px",background:radarOn?"rgba(60,40,90,0.85)":"rgba(8,14,24,0.85)",border:"1px solid "+(radarOn?"#8866cc":"#1a3050"),borderRadius:6,color:radarOn?"#d8b8ff":"#9abcd8",fontSize:9,cursor:"pointer",pointerEvents:"auto",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,backdropFilter:"blur(4px)",zIndex:6}}>{radarOn?"\u{1F4E1} RADAR ON":"\u{1F4E1} RADAR OFF"}</button>
-      ):null}
-
-      {/* Joystick — bottom right */}
-      <div
-        onTouchStart={onJoyStart}
-        onTouchMove={onJoyMove}
-        onTouchEnd={onJoyEnd}
-        onTouchCancel={onJoyEnd}
-        onMouseDown={onJoyStart}
-        onMouseMove={(e)=>{if(ctrlRef.current.joyActive)onJoyMove(e);}}
-        onMouseUp={onJoyEnd}
-        onMouseLeave={onJoyEnd}
-        style={{
-          position:"absolute",
-          bottom:"calc(20px + env(safe-area-inset-bottom,0px))",
-          right:"calc(20px + env(safe-area-inset-right,0px))",
-          width:140,height:140,
-          borderRadius:"50%",
-          background:"radial-gradient(circle,rgba(20,40,80,0.4),rgba(8,14,24,0.65))",
-          border:"2px solid rgba(80,140,200,0.4)",
-          touchAction:"none",
-          zIndex:10,
-          backdropFilter:"blur(2px)"
-        }}>
-        {/* Inner stick visualization */}
-        <JoyStickIndicator/>
-        <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",fontSize:8,color:"rgba(150,200,255,0.5)",fontFamily:"monospace",letterSpacing:1,pointerEvents:"none",userSelect:"none"}}>{"NAV"}</div>
-      </div>
-
-      {/* Thrust button — bottom left */}
-      <div
-        onTouchStart={onThrustStart}
-        onTouchEnd={onThrustEnd}
-        onTouchCancel={onThrustEnd}
-        onMouseDown={onThrustStart}
-        onMouseUp={onThrustEnd}
-        onMouseLeave={onThrustEnd}
-        style={{
-          position:"absolute",
-          bottom:"calc(20px + env(safe-area-inset-bottom,0px))",
-          left:"calc(20px + env(safe-area-inset-left,0px))",
-          width:90,height:90,
-          borderRadius:"50%",
-          background:"radial-gradient(circle,rgba(40,80,140,0.6),rgba(20,40,80,0.85))",
-          border:"2px solid rgba(120,180,240,0.6)",
-          display:"flex",alignItems:"center",justifyContent:"center",
-          color:"#c8e0ff",fontSize:11,fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,
-          touchAction:"none",zIndex:10,
-          userSelect:"none",
-          backdropFilter:"blur(2px)"
-        }}>
-        <div style={{textAlign:"center",lineHeight:1.3,pointerEvents:"none"}}>
-          <div style={{fontSize:18}}>{"▲"}</div>
-          <div style={{fontSize:8,letterSpacing:2}}>{"PROPULSION"}</div>
-        </div>
-      </div>
-
-      {/* Brake button — small, above thrust */}
-      <div
-        onTouchStart={onBrakeStart}
-        onTouchEnd={onBrakeEnd}
-        onTouchCancel={onBrakeEnd}
-        onMouseDown={onBrakeStart}
-        onMouseUp={onBrakeEnd}
-        onMouseLeave={onBrakeEnd}
-        style={{
-          position:"absolute",
-          bottom:"calc(120px + env(safe-area-inset-bottom,0px))",
-          left:"calc(20px + env(safe-area-inset-left,0px))",
-          width:60,height:40,
-          borderRadius:8,
-          background:"rgba(60,40,40,0.7)",
-          border:"1px solid rgba(180,100,100,0.5)",
-          display:"flex",alignItems:"center",justifyContent:"center",
-          color:"#e8a0a0",fontSize:9,fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,
-          touchAction:"none",zIndex:10,
-          userSelect:"none",
-          backdropFilter:"blur(2px)"
-        }}>
-        <span style={{pointerEvents:"none"}}>{"FREIN"}</span>
-      </div>
-
+      <div ref={mountRef} style={{position:"absolute",inset:0}}
+        onClick={e=>stateRef.current.select(e.clientX,e.clientY)}/>
+      <FlightUI c={ctrlRef.current} api={stateRef} hud={hud} planets={planets}
+        owner={owner} inspect={inspect} exit={onClose} scan={()=>setAnalyzeModal({anomaly:hud.anomNear})}
+        places={[['Côté nuit',nightWorld<0?playerIdx:nightWorld,'night'],
+          ['Éclipse',eclipseWorld??playerIdx,'eclipse'],['Astéroïdes',0,'belt']]}/>
       {/* Anomaly analysis modal */}
       {analyzeModal&&analyzeModal.anomaly?(function(){
         var anom=analyzeModal.anomaly;
@@ -8397,15 +8141,6 @@ function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,
   );
 }
 
-// Visual stick indicator for the joystick (reads ctrlRef via parent context)
-function JoyStickIndicator(){
-  // Update visual position by reading parent ref via a ref-less re-render approach.
-  // For simplicity in this prototype, the indicator is purely decorative (a centered dot).
-  // The actual control is read from ctrlRef in the animation loop.
-  return(
-    <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",width:30,height:30,borderRadius:"50%",background:"radial-gradient(circle,rgba(120,180,240,0.6),rgba(40,80,140,0.3))",border:"1px solid rgba(150,200,255,0.5)",pointerEvents:"none"}}/>
-  );
-}
 
 
 // Treasure-map style terrain drawings — inked silhouettes with fill
@@ -12660,7 +12395,9 @@ function Dash({user,onOut}){
     }
   },[activePlanetIdx]);
   const pick=i=>{
-    AudioEngine.safeClick();setGalaxyFS(false);setViewer(planets[i]);
+    AudioEngine.safeClick();setGalaxyFS(false);
+    // Wild worlds are generated with wave-local indices. The hub uses galaxy indices.
+    setViewer(planets[i].isWild?{...planets[i],i}:planets[i]);
     // Track "visited other planet" mission flags + unique planet count.
     // IMPORTANT: we always read/write NATAL state here (not activePlanet state),
     // and we reload fresh from localStorage to avoid a stale React closure
@@ -12820,7 +12557,9 @@ function Dash({user,onOut}){
         // Reload to refresh displayed state if losses were applied
         if(!combatData.testMode){setTimeout(function(){window.location.reload();},100);}
       }}/>}
-      {explorationMode&&renderer&&<ExplorationMode renderer={renderer} startIndex={idx} planets={planets} playerIdx={idx} gSeed={gSeed} anomalies={myState&&myState.anomalies?myState.anomalies:[]} myState={myState} onLaunchAnomalyFleet={(fleet)=>{
+      {explorationMode&&renderer&&<ExplorationMode
+        owner={i=>i===idx||colonyIndices.includes(i)?user.name:lp.find(p=>p.idx===i)?.name}
+        inspect={i=>{setExplorationMode(false);pick(i);}} renderer={renderer} startIndex={idx} planets={planets} playerIdx={idx} gSeed={gSeed} anomalies={myState&&myState.anomalies?myState.anomalies:[]} myState={myState} onLaunchAnomalyFleet={(fleet)=>{
         // Add the anomaly fleet to state and save
         const cur=loadGS(user.id);
         if(!cur)return false;
