@@ -54,7 +54,7 @@ const art={
  ships:<>{[[0,0,1],[23,21,.58],[-2,3,.54]].map(([x,y,s])=><g key={x} transform={'translate('+x+' '+y+') scale('+s+')'}><path d="M1 43 23 25 27 31Z" fill="#8ecaff"/><path d="m9 26 48-17-26 31-2-11Z" fill="#eadeff"/><path d="m19 29 38-20-32 25Z" fill="#55588f"/><path d="m35 22 13-8-10 10Z" fill="#86faff"/></g>)}</>,
  research:<g transform="translate(34 26)" stroke="#baf5ff" fill="none">{[0,60,120].map(r=><ellipse key={r} rx="24" ry="8" transform={'rotate('+r+')'}/>)}<circle r="5" fill="#93fbec"/><circle cx="20" cy="4" r="2" fill="white"/></g>
 };
-function Artwork({id}){
+export function Artwork({id}){
  const key=useId().replace(/:/g,'');
  return <svg viewBox="0 0 68 52" aria-hidden="true" className="gx-art" preserveAspectRatio="xMidYMid slice">
   <defs><radialGradient id={key} cy="65%" r="80%"><stop stopColor="currentColor" stopOpacity=".84"/><stop offset="1" stopColor="#071323"/></radialGradient></defs>

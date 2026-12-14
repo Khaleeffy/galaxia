@@ -4,7 +4,8 @@ import Profile from './Profile';
 import FlightUI from './FlightUI';
 import {pilot,fly,stop,manual,syncAngles,selectWorld} from './pilot';
 import {flightView} from './flightView';
-import {Icon,Dock,Command,Tabs,MiniWorld} from "./Menus";
+import {Icon,Dock,Command,Tabs,MiniWorld,Artwork} from "./Menus";
+import {Horizon,Emblem,MissionMark,SoundPanel} from "./AtlasUI";
 import {hubGlobe,hubView,arrangeLabels} from "./hubGlobe";
 import { orbitalLife, beltRadius } from "./orbitalLife";
 import { borealIndices, atmosphere, galaxySky, markHome, solarGlow } from "./galaxySky";
@@ -1630,7 +1631,7 @@ function ContinentModal({continent,planet,state,onBuildInZone,onClose,readOnly})
     // In owner mode, tap toggles the build panel.
     setSelZone(selZone&&selZone.id===z.id?null:z);
   };
-  return(<div style={wrapSt}>
+  return(<div className="ui-continent ui-menu" style={wrapSt}>
     {/* Animated background: starfield + scan grid */}
     <svg style={{position:"absolute",top:0,left:0,width:"100%",height:"100%",zIndex:1,pointerEvents:"none",opacity:0.7}}>
       <defs>
@@ -1658,16 +1659,16 @@ function ContinentModal({continent,planet,state,onBuildInZone,onClose,readOnly})
       <div style={{display:"flex",alignItems:"center",gap:12,flex:1,minWidth:0}}>
         <div style={{display:"flex",alignItems:"center",gap:6}}>
           <div style={{width:8,height:8,borderRadius:"50%",background:"#44ff88",boxShadow:"0 0 8px #44ff88",animation:"pulse 2s infinite"}}/>
-          <span style={{fontSize:9,color:"#44ff88",letterSpacing:2,fontFamily:"monospace"}}>ACTIF</span>
+          <span style={{fontSize:11,color:"#44ff88",letterSpacing:0.35,fontFamily:"var(--gx-font)"}}>ACTIF</span>
         </div>
         <div style={{height:16,width:1,background:"#1a4060"}}/>
-        <span style={{fontSize:17,color:"#c8e0ff",fontWeight:"bold",letterSpacing:3,fontFamily:"monospace"}}>{(continent.name||"").toUpperCase()}</span>
-        <span style={{fontSize:9,color:"#5a7aa0",fontFamily:"monospace",letterSpacing:1}}>{"// "+zones.length+" SECTEURS DÉTECTÉS"}</span>
+        <span style={{fontSize:17,color:"#c8e0ff",fontWeight:"bold",letterSpacing:0.35,fontFamily:"var(--gx-font)"}}>{(continent.name||"").toUpperCase()}</span>
+        <span style={{fontSize:11,color:"#a8c0da",fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{"// "+zones.length+" SECTEURS DÉTECTÉS"}</span>
         {state&&state.planetType&&PLANET_PASSIVE_BONUS[state.planetType]&&(
-          <span style={{fontSize:9,color:"#ffc870",marginLeft:"auto",padding:"3px 10px",borderRadius:4,background:"rgba(80,60,20,0.5)",border:"1px solid rgba(200,160,80,0.4)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",letterSpacing:1}}>{"✦ "+PLANET_PASSIVE_BONUS[state.planetType].label}</span>
+          <span style={{fontSize:11,color:"#ffc870",marginLeft:"auto",padding:"3px 10px",borderRadius:4,background:"rgba(80,60,20,0.5)",border:"1px solid rgba(200,160,80,0.4)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",letterSpacing:0.35}}>{"✦ "+PLANET_PASSIVE_BONUS[state.planetType].label}</span>
         )}
       </div>
-      <button onClick={onClose} style={{background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#9abcd8",cursor:"pointer",fontSize:11,padding:"6px 14px",borderRadius:4,fontFamily:"monospace",letterSpacing:2,flexShrink:0,marginLeft:8}}>{"FERMER ×"}</button>
+      <button onClick={onClose} style={{background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#9abcd8",cursor:"pointer",fontSize:13,padding:"6px 14px",borderRadius:4,fontFamily:"var(--gx-font)",letterSpacing:0.35,flexShrink:0,marginLeft:8}}>{"FERMER ×"}</button>
     </div>
     {/* Zones grid */}
     <div style={gridAreaSt}>
@@ -1708,19 +1709,19 @@ function ContinentModal({continent,planet,state,onBuildInZone,onClose,readOnly})
                 <div style={{textAlign:"center",fontSize:40,marginTop:6,marginBottom:8,filter:"drop-shadow(0 0 8px "+col+"55)"}}>{icon}</div>
               )}
               {/* Zone name */}
-              <div style={{fontSize:12,color:col,fontWeight:"bold",textAlign:"center",letterSpacing:1,marginBottom:3,fontFamily:"monospace"}}>{(z.name||"").toUpperCase()}</div>
+              <div style={{fontSize:12,color:col,fontWeight:"bold",textAlign:"center",letterSpacing:0.35,marginBottom:3,fontFamily:"var(--gx-font)"}}>{(z.name||"").toUpperCase()}</div>
               {/* Terrain type */}
-              <div style={{fontSize:8,color:"#6a8ab0",textAlign:"center",letterSpacing:2,marginBottom:10,fontFamily:"monospace"}}>{(z.type||"").toUpperCase()}</div>
+              <div style={{fontSize:11,color:"#a8c0da",textAlign:"center",letterSpacing:0.35,marginBottom:10,fontFamily:"var(--gx-font)"}}>{(z.type||"").toUpperCase()}</div>
               {/* Building status */}
               <div style={{borderTop:"1px dashed rgba(40,80,130,0.4)",paddingTop:8,marginTop:"auto"}}>
                 {hasBuilding?(
                   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
                     <span style={{fontSize:14}}>{buildingIcon(z.building)}</span>
-                    <span style={{fontSize:10,color:"#c8e0ff",fontFamily:"monospace"}}>{buildingName(z.building)}</span>
-                    <span style={{fontSize:9,color:"#44ff88",fontWeight:"bold",fontFamily:"monospace"}}>{"LV"+buildingLv(z.building)}</span>
+                    <span style={{fontSize:12,color:"#c8e0ff",fontFamily:"var(--gx-font)"}}>{buildingName(z.building)}</span>
+                    <span style={{fontSize:11,color:"#44ff88",fontWeight:"bold",fontFamily:"var(--gx-font)"}}>{"LV"+buildingLv(z.building)}</span>
                   </div>
                 ):(
-                  <div style={{textAlign:"center",fontSize:9,color:"#4a6a90",letterSpacing:2,fontFamily:"monospace"}}>{readOnly?"— VIDE —":"[ CONSTRUIRE ]"}</div>
+                  <div style={{textAlign:"center",fontSize:11,color:"#4a6a90",letterSpacing:0.35,fontFamily:"var(--gx-font)"}}>{readOnly?"— VIDE —":"[ CONSTRUIRE ]"}</div>
                 )}
               </div>
             </div>
@@ -1768,22 +1769,22 @@ function ZoneBuildPanel({zone,planet,state,rl,allContinents,onBuild,onClose}){
   const bonusKeys=Object.keys(bonuses);
   const col=TERRAIN_COLORS[zone.type]||"#7a9aa0";
   const icon=TERRAIN_ICONS[zone.type]||"◆";
-  return(<div>
+  return(<div className="ui-menu ui-zone">
     {/* Header: zone info + terrain bonuses */}
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10,marginBottom:10,paddingBottom:10,borderBottom:"1px solid rgba(40,80,130,0.4)"}}>
       <div style={{flex:1,minWidth:0}}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
           <span style={{fontSize:24,filter:"drop-shadow(0 0 6px "+col+"55)"}}>{icon}</span>
           <div>
-            <div style={{fontSize:13,color:col,fontWeight:"bold",letterSpacing:2,fontFamily:"monospace"}}>{(zone.name||"").toUpperCase()}</div>
-            <div style={{fontSize:8,color:"#6a8ab0",letterSpacing:2,fontFamily:"monospace",marginTop:1}}>{(zone.type||"").toUpperCase()}</div>
+            <div style={{fontSize:13,color:col,fontWeight:"bold",letterSpacing:0.35,fontFamily:"var(--gx-font)"}}>{(zone.name||"").toUpperCase()}</div>
+            <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,fontFamily:"var(--gx-font)",marginTop:1}}>{(zone.type||"").toUpperCase()}</div>
           </div>
         </div>
         {bonusKeys.length>0&&(
           <div style={{display:"flex",flexWrap:"wrap",gap:4,marginTop:6}}>
             {bonusKeys.filter(k=>k.indexOf("qg")!==0).map(k=>{
               const isRed=k==="buildSpeed"||k==="shipCost";
-              return(<span key={k} style={{fontSize:9,color:"#9adda0",padding:"2px 7px",background:"rgba(40,90,50,0.35)",border:"1px solid rgba(80,160,90,0.4)",borderRadius:3,letterSpacing:1,fontFamily:"monospace"}}>
+              return(<span key={k} style={{fontSize:11,color:"#9adda0",padding:"2px 7px",background:"rgba(40,90,50,0.35)",border:"1px solid rgba(80,160,90,0.4)",borderRadius:3,letterSpacing:0.35,fontFamily:"var(--gx-font)"}}>
                 {(RES_ICONS[k]||"+")+" "+(RES_LABELS[k]||k)+" "}<b>{(isRed?"−":"+")+Math.round(bonuses[k]*100)+"%"}</b>
               </span>);
             })}
@@ -1791,36 +1792,36 @@ function ZoneBuildPanel({zone,planet,state,rl,allContinents,onBuild,onClose}){
         )}
       </div>
       <div style={{display:"flex",gap:5,flexShrink:0}}>
-        <button onClick={()=>setShowInfo(true)} title="Détails de la zone" style={{background:"rgba(20,60,100,0.5)",border:"1px solid rgba(60,140,200,0.5)",color:"#88ccee",cursor:"pointer",fontSize:11,padding:"5px 10px",borderRadius:4,fontFamily:"monospace",letterSpacing:1,fontWeight:"bold"}}>{"ⓘ"}</button>
-        <button onClick={onClose} style={{background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#9abcd8",cursor:"pointer",fontSize:11,padding:"5px 10px",borderRadius:4,fontFamily:"monospace",letterSpacing:1}}>×</button>
+        <button onClick={()=>setShowInfo(true)} title="Détails de la zone" style={{background:"rgba(20,60,100,0.5)",border:"1px solid rgba(60,140,200,0.5)",color:"#88ccee",cursor:"pointer",fontSize:13,padding:"5px 10px",borderRadius:4,fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"ⓘ"}</button>
+        <button onClick={onClose} style={{background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#9abcd8",cursor:"pointer",fontSize:13,padding:"5px 10px",borderRadius:4,fontFamily:"var(--gx-font)",letterSpacing:0.35}}>×</button>
       </div>
     </div>
     {placedBld?(
       /* ── Upgrade existing building ── */
       <div>
-        <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",background:"rgba(30,60,100,0.3)",border:"1px solid rgba(60,120,180,0.35)",borderRadius:6,marginBottom:10}}>
+        <div className="ui-card" style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",marginBottom:10}}>
           <span style={{fontSize:28}}>{placedBld.icon}</span>
           <div style={{flex:1}}>
-            <div style={{fontSize:12,color:"#c8e0ff",fontWeight:"bold",fontFamily:"monospace",letterSpacing:1}}>{(placedBld.name||"?").toUpperCase()}</div>
-            <div style={{fontSize:9,color:"#7ac86a",fontFamily:"monospace",marginTop:1}}>NIVEAU {lv}{placedBld.terrainBonus&&placedBld.terrainBonus.includes(zone.type)?" · ✓ BONUS TERRAIN ACTIF":""}</div>
+            <div style={{fontSize:12,color:"#c8e0ff",fontWeight:"bold",fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{(placedBld.name||"?").toUpperCase()}</div>
+            <div style={{fontSize:11,color:"#7ac86a",fontFamily:"var(--gx-font)",marginTop:1}}>NIVEAU {lv}{placedBld.terrainBonus&&placedBld.terrainBonus.includes(zone.type)?" · ✓ BONUS TERRAIN ACTIF":""}</div>
           </div>
         </div>
-        {placedBld.desc&&<div style={{fontSize:10,color:"#8aa8cc",lineHeight:1.4,marginBottom:10,fontStyle:"italic",padding:"0 4px"}}>{placedBld.desc}</div>}
-        <div style={{fontSize:9,color:"#6a8ab0",letterSpacing:2,fontFamily:"monospace",marginBottom:6}}>AMÉLIORATION NIVEAU {lv+1} :</div>
-        <div style={{display:"flex",gap:10,marginBottom:10,flexWrap:"wrap",padding:"8px 10px",background:"rgba(10,20,40,0.5)",borderRadius:4,fontFamily:"monospace"}}>
-          {cost.metal>0&&<span style={{fontSize:11,color:state.resources.metal>=cost.metal?"#c8e0ff":"#ff7070"}}>{"⛏ "}{fmt(cost.metal)}</span>}
-          {cost.crystal>0&&<span style={{fontSize:11,color:state.resources.crystal>=cost.crystal?"#c8e0ff":"#ff7070"}}>{"💎 "}{fmt(cost.crystal)}</span>}
-          {cost.deut>0&&<span style={{fontSize:11,color:state.resources.deut>=cost.deut?"#c8e0ff":"#ff7070"}}>{"⚗ "}{fmt(cost.deut)}</span>}
-          <span style={{fontSize:11,color:"#7a9ac0",marginLeft:"auto"}}>{"⏱ "}{fmtT(secs)}</span>
+        {placedBld.desc&&<div style={{fontSize:12,color:"#8aa8cc",lineHeight:1.4,marginBottom:10,fontStyle:"italic",padding:"0 4px"}}>{placedBld.desc}</div>}
+        <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,fontFamily:"var(--gx-font)",marginBottom:6}}>AMÉLIORATION NIVEAU {lv+1} :</div>
+        <div className="ui-card" style={{display:"flex",gap:10,marginBottom:10,flexWrap:"wrap",padding:"8px 10px",fontFamily:"var(--gx-font)"}}>
+          {cost.metal>0&&<span style={{fontSize:13,color:state.resources.metal>=cost.metal?"#c8e0ff":"#ff7070"}}>{"⛏ "}{fmt(cost.metal)}</span>}
+          {cost.crystal>0&&<span style={{fontSize:13,color:state.resources.crystal>=cost.crystal?"#c8e0ff":"#ff7070"}}>{"💎 "}{fmt(cost.crystal)}</span>}
+          {cost.deut>0&&<span style={{fontSize:13,color:state.resources.deut>=cost.deut?"#c8e0ff":"#ff7070"}}>{"⚗ "}{fmt(cost.deut)}</span>}
+          <span style={{fontSize:13,color:"#a8c0da",marginLeft:"auto"}}>{"⏱ "}{fmtT(secs)}</span>
         </div>
-        <button onClick={()=>{if(afford&&!busy)onBuild(zone,placedBld,lv);}} disabled={!afford||busy} style={{width:"100%",padding:"11px 0",borderRadius:6,border:"1px solid "+(afford&&!busy?"#44aa66":"#2a4060"),cursor:afford&&!busy?"pointer":"not-allowed",background:afford&&!busy?"linear-gradient(180deg,rgba(60,150,90,0.5),rgba(30,90,60,0.5))":"rgba(20,30,50,0.5)",color:afford&&!busy?"#d0ffd8":"#5a7aa0",fontSize:11,fontFamily:"monospace",fontWeight:"bold",letterSpacing:2}}>
+        <button onClick={()=>{if(afford&&!busy)onBuild(zone,placedBld,lv);}} disabled={!afford||busy} style={{width:"100%",padding:"11px 0",borderRadius:6,border:"1px solid "+(afford&&!busy?"#44aa66":"#2a4060"),cursor:afford&&!busy?"pointer":"not-allowed",background:afford&&!busy?"linear-gradient(180deg,rgba(60,150,90,0.5),rgba(30,90,60,0.5))":"rgba(20,30,50,0.5)",color:afford&&!busy?"#d0ffd8":"#a8c0da",fontSize:13,fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>
           {busy?"⚠ FILE OCCUPÉE":!afford?"⚠ RESSOURCES INSUFFISANTES":"⚙ AMÉLIORER AU NIV "+(lv+1)}
         </button>
       </div>
     ):(
       /* ── Choose building to construct ── */
       <div>
-        <div style={{fontSize:9,color:"#6a8ab0",letterSpacing:2,fontFamily:"monospace",marginBottom:8}}>SÉLECTIONNER UNE STRUCTURE :</div>
+        <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,fontFamily:"var(--gx-font)",marginBottom:8}}>SÉLECTIONNER UNE STRUCTURE :</div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
           {BUILDINGS.filter(b=>b.id!=="qg").map(b=>{
             const blv=state.buildings[b.id]||0;
@@ -1842,30 +1843,30 @@ function ZoneBuildPanel({zone,planet,state,rl,allContinents,onBuild,onClose}){
             const produces=BLD_PRODUCES[b.id]||{};
             const prodKey=Object.keys(produces)[0];
             return(<button key={b.id} onClick={()=>{if(!disabled)onBuild(zone,b,blv);}} disabled={disabled} style={{
-              position:"relative",
-              padding:"10px 9px 9px",
-              borderRadius:6,
-              border:"1px solid "+(isBonus?"#44aa66":disabled?"#2a4060":"#1a4060"),
-              background:isBonus?"linear-gradient(160deg,rgba(30,70,40,0.5),rgba(20,50,30,0.6))":disabled?"rgba(10,20,35,0.5)":"linear-gradient(160deg,rgba(15,30,55,0.7),rgba(10,20,40,0.8))",
-              color:disabled?"#4a6a90":"#c8e0ff",
-              cursor:disabled?"not-allowed":"pointer",
-              fontFamily:"monospace",
-              textAlign:"left",
-              opacity:alreadyPlaced?0.5:1,
-              boxShadow:isBonus?"0 0 10px rgba(68,170,102,0.25)":"none",
-              transition:"transform 0.15s"
-            }}>
-              {isBonus&&<div style={{position:"absolute",top:-7,right:6,fontSize:8,background:"#44aa66",color:"#fff",padding:"2px 7px",borderRadius:3,fontWeight:"bold",letterSpacing:1,boxShadow:"0 0 6px rgba(68,170,102,0.6)"}}>{"★ "+(isReduction?"−":"+")+bonusPct+"%"}</div>}
-              {alreadyPlaced&&<div style={{position:"absolute",top:-7,right:6,fontSize:8,background:"#8a2020",color:"#fff",padding:"2px 6px",borderRadius:3,fontWeight:"bold",letterSpacing:1}}>⚠ DÉJÀ PLACÉ</div>}
+                     position:"relative",
+                     padding:"10px 9px 9px",
+                     borderRadius:6,
+                     border:"1px solid "+(isBonus?"#44aa66":disabled?"#2a4060":"#1a4060"),
+                     background:isBonus?"linear-gradient(160deg,rgba(30,70,40,0.5),rgba(20,50,30,0.6))":disabled?"rgba(10,20,35,0.5)":"linear-gradient(160deg,rgba(15,30,55,0.7),rgba(10,20,40,0.8))",
+                     color:disabled?"#4a6a90":"#c8e0ff",
+                     cursor:disabled?"not-allowed":"pointer",
+                     fontFamily:"var(--gx-font)",
+                     textAlign:"left",
+                     opacity:alreadyPlaced?0.5:1,
+                     boxShadow:isBonus?"0 0 10px rgba(68,170,102,0.25)":"none",
+                     transition:"transform 0.15s"
+                     }}>
+              {isBonus&&<div style={{position:"absolute",top:-7,right:6,fontSize:11,background:"#44aa66",color:"#fff",padding:"2px 7px",borderRadius:3,fontWeight:"bold",letterSpacing:0.35,boxShadow:"0 0 6px rgba(68,170,102,0.6)"}}>{"★ "+(isReduction?"−":"+")+bonusPct+"%"}</div>}
+              {alreadyPlaced&&<div style={{position:"absolute",top:-7,right:6,fontSize:11,background:"#8a2020",color:"#fff",padding:"2px 6px",borderRadius:3,fontWeight:"bold",letterSpacing:0.35}}>⚠ DÉJÀ PLACÉ</div>}
               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
                 <span style={{fontSize:22}}>{b.icon}</span>
                 <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:10.5,fontWeight:"bold",letterSpacing:1,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</div>
-                  {prodKey&&<div style={{fontSize:8,color:isBonus?"#9adda0":"#7a9ac0",marginTop:1,letterSpacing:0.5}}>{"Produit "+RES_ICONS[prodKey]+" "+(RES_LABELS[prodKey]||prodKey)}</div>}
+                  <div style={{fontSize:12.5,fontWeight:"bold",letterSpacing:0.35,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</div>
+                  {prodKey&&<div style={{fontSize:11,color:isBonus?"#9adda0":"#a8c0da",marginTop:1,letterSpacing:0.5}}>{"Produit "+RES_ICONS[prodKey]+" "+(RES_LABELS[prodKey]||prodKey)}</div>}
                 </div>
               </div>
-              {b.desc&&<div style={{fontSize:9,color:"#8aa8cc",lineHeight:1.35,marginBottom:8,fontStyle:"italic",opacity:0.85}}>{b.desc}</div>}
-              <div style={{display:"flex",gap:6,flexWrap:"wrap",fontSize:9,paddingTop:6,borderTop:"1px dashed rgba(60,100,150,0.25)"}}>
+              {b.desc&&<div style={{fontSize:11,color:"#8aa8cc",lineHeight:1.35,marginBottom:8,fontStyle:"italic",opacity:0.85}}>{b.desc}</div>}
+              <div style={{display:"flex",gap:6,flexWrap:"wrap",fontSize:11,paddingTop:6,borderTop:"1px dashed rgba(60,100,150,0.25)"}}>
                 {bcost.metal>0&&<span style={{color:state.resources.metal>=bcost.metal?"#c8e0ff":"#ff8080"}}>{"⛏"}{fmt(bcost.metal)}</span>}
                 {bcost.crystal>0&&<span style={{color:state.resources.crystal>=bcost.crystal?"#c8e0ff":"#ff8080"}}>{"💎"}{fmt(bcost.crystal)}</span>}
                 {bcost.deut>0&&<span style={{color:state.resources.deut>=bcost.deut?"#c8e0ff":"#ff8080"}}>{"⚗"}{fmt(bcost.deut)}</span>}
@@ -1873,7 +1874,7 @@ function ZoneBuildPanel({zone,planet,state,rl,allContinents,onBuild,onClose}){
             </button>);
           })}
         </div>
-        {busy&&<div style={{fontSize:9,color:"#ffa060",textAlign:"center",marginTop:8,fontFamily:"monospace",letterSpacing:1}}>⚠ UNE CONSTRUCTION EST DÉJÀ EN COURS</div>}
+        {busy&&<div style={{fontSize:11,color:"#ffa060",textAlign:"center",marginTop:8,fontFamily:"var(--gx-font)",letterSpacing:0.35}}>⚠ UNE CONSTRUCTION EST DÉJÀ EN COURS</div>}
       </div>
     )}
     {showInfo&&<ZoneInfoModal zone={zone} onClose={()=>setShowInfo(false)}/>}
@@ -3993,16 +3994,16 @@ function BattlePlanScreen({plan,onCancel,onEngage}){
   function cancelDrop(){setPendingDrop(null);}
 
   return (
-    <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"radial-gradient(ellipse at top,rgba(20,15,40,0.98) 0%,rgba(5,3,15,0.98) 80%)",zIndex:9500,display:"flex",flexDirection:"column",overflow:"hidden",paddingTop:"env(safe-area-inset-top,0px)",paddingBottom:"env(safe-area-inset-bottom,0px)"}}>
+    <div className="ui-menu" style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"radial-gradient(ellipse at top,rgba(20,15,40,0.98) 0%,rgba(5,3,15,0.98) 80%)",zIndex:9500,display:"flex",flexDirection:"column",overflow:"hidden",paddingTop:"env(safe-area-inset-top,0px)",paddingBottom:"env(safe-area-inset-bottom,0px)"}}>
       <style>{"@keyframes battlePulse { 0%,100% { opacity: 0.55; } 50% { opacity: 0.95; } } @keyframes dropPulse { 0%,100% { opacity: 0.5; } 50% { opacity: 0.85; } } @keyframes squadPop { 0% { transform: translate(-50%,-50%) scale(0.3); opacity: 0; } 60% { transform: translate(-50%,-50%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(1); opacity: 1; } }"}</style>
 
       {/* Top HUD */}
       <div style={{padding:"8px 12px",display:"flex",alignItems:"center",justifyContent:"space-between",background:"linear-gradient(180deg,rgba(15,10,30,0.85),transparent)",flexShrink:0}}>
         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:13,color:"#aaccee",fontFamily:"monospace",fontWeight:"bold",letterSpacing:2.5}}>{"\u{1F5FA}\uFE0F PR\u00C9-D\u00C9PLOIEMENT"}</div>
-          <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace",marginTop:2,letterSpacing:1}}>Cible : <span style={{color:"#ff99aa"}}>{planetName}</span> \u00b7 Pos\u00e9s : <span style={{color:preDeployFull?"#ffaa66":"#aaccee",fontWeight:"bold"}}>{totalDeployed}/{maxPreDeploy}</span> \u00b7 R\u00e9serve combat : <span style={{color:"#88ddaa",fontWeight:"bold"}}>{totalAvail-totalDeployed}</span></div>
+          <div style={{fontSize:13,color:"#aaccee",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{"\u{1F5FA}\uFE0F PR\u00C9-D\u00C9PLOIEMENT"}</div>
+          <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)",marginTop:2,letterSpacing:0.35}}>Cible : <span style={{color:"#ff99aa"}}>{planetName}</span> \u00b7 Pos\u00e9s : <span style={{color:preDeployFull?"#ffaa66":"#aaccee",fontWeight:"bold"}}>{totalDeployed}/{maxPreDeploy}</span> \u00b7 R\u00e9serve combat : <span style={{color:"#88ddaa",fontWeight:"bold"}}>{totalAvail-totalDeployed}</span></div>
         </div>
-        <button onClick={onCancel} style={{background:"rgba(40,15,25,0.85)",border:"1px solid #aa4466",borderRadius:5,color:"#ffaabb",fontSize:11,padding:"5px 10px",cursor:"pointer",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1.5,flexShrink:0,marginLeft:8}}>{"× ANNULER"}</button>
+        <button onClick={onCancel} style={{background:"rgba(40,15,25,0.85)",border:"1px solid #aa4466",borderRadius:5,color:"#ffaabb",fontSize:13,padding:"5px 10px",cursor:"pointer",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35,flexShrink:0,marginLeft:8}}>{"× ANNULER"}</button>
       </div>
 
       {/* Map */}
@@ -4010,7 +4011,7 @@ function BattlePlanScreen({plan,onCancel,onEngage}){
         <div style={{position:"absolute",top:0,left:0,right:0,bottom:0,backgroundImage:"linear-gradient(rgba(80,120,180,0.08) 1px,transparent 1px),linear-gradient(90deg,rgba(80,120,180,0.08) 1px,transparent 1px)",backgroundSize:"30px 30px",pointerEvents:"none"}}/>
         <div style={{position:"absolute",top:0,left:0,right:0,bottom:0,opacity:0.5,pointerEvents:"none",backgroundImage:"radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 60% 70%,#aaccff,transparent),radial-gradient(1px 1px at 80% 20%,#ffccaa,transparent),radial-gradient(1px 1px at 30% 80%,#fff,transparent),radial-gradient(1px 1px at 90% 60%,#ddffaa,transparent),radial-gradient(1px 1px at 10% 50%,#fff,transparent)"}}/>
 
-        <div style={{position:"absolute",top:"3%",left:"50%",transform:"translateX(-50%)",fontSize:10,color:"#aaccdd",fontFamily:"monospace",letterSpacing:2,whiteSpace:"nowrap",textShadow:"0 0 6px rgba(120,170,220,0.6)",pointerEvents:"none"}}>{"\u25C6 "+(planetName?planetName.toUpperCase():"")+" \u25C6"}</div>
+        <div style={{position:"absolute",top:"3%",left:"50%",transform:"translateX(-50%)",fontSize:12,color:"#aaccdd",fontFamily:"var(--gx-font)",letterSpacing:0.35,whiteSpace:"nowrap",textShadow:"0 0 6px rgba(120,170,220,0.6)",pointerEvents:"none"}}>{"\u25C6 "+(planetName?planetName.toUpperCase():"")+" \u25C6"}</div>
         <div style={{position:"absolute",top:"12%",left:"50%",transform:"translate(-50%,-50%)",width:64,height:64,borderRadius:"50%",background:"radial-gradient(circle at 35% 30%,#aaccdd 0%,#557799 60%,#223344 100%)",boxShadow:"0 0 35px rgba(120,170,220,0.45),inset -8px -8px 18px rgba(0,0,0,0.5)",pointerEvents:"none"}}/>
 
         {zones.map(function(z,i){
@@ -4018,9 +4019,9 @@ function BattlePlanScreen({plan,onCancel,onEngage}){
           var borderColor=z.kind==="defense"?"#ff9966":"#ff5577";
           return (
             <div key={i} style={{position:"absolute",top:z.y+"%",left:z.x+"%",transform:"translate(-50%,-50%)",width:z.size+"px",height:z.size+"px",borderRadius:"50%",background:"radial-gradient(circle,"+color+" 0%,transparent 70%)",border:"2px dashed "+borderColor,boxShadow:"0 0 16px "+color,display:"flex",alignItems:"center",justifyContent:"center",pointerEvents:"none",animation:"battlePulse 2.8s ease-in-out infinite"}}>
-              <div style={{fontSize:10,color:"#ffccdd",fontFamily:"monospace",fontWeight:"bold",textShadow:"0 0 6px "+borderColor,letterSpacing:1,textAlign:"center",lineHeight:1.2}}>
+              <div style={{fontSize:12,color:"#ffccdd",fontFamily:"var(--gx-font)",fontWeight:"bold",textShadow:"0 0 6px "+borderColor,letterSpacing:0.35,textAlign:"center",lineHeight:1.2}}>
                 {hasIntel?(z.kind==="defense"?"\u{1F6E1}\uFE0F "+z.strength:"\u{1F6F8} ~"+z.strength):"?"}
-                {!hasIntel&&<div style={{fontSize:7,marginTop:1,opacity:0.75}}>{z.kind==="defense"?"déf.":"flotte"}</div>}
+                {!hasIntel&&<div style={{fontSize:11,marginTop:1,opacity:0.75}}>{z.kind==="defense"?"déf.":"flotte"}</div>}
               </div>
             </div>
           );
@@ -4028,14 +4029,14 @@ function BattlePlanScreen({plan,onCancel,onEngage}){
 
         {/* Front line */}
         <div style={{position:"absolute",left:14,right:14,top:"48%",borderTop:"1px dashed rgba(255,150,150,0.28)",pointerEvents:"none"}}/>
-        <div style={{position:"absolute",left:18,top:"48%",transform:"translateY(-50%)",fontSize:8,color:"rgba(255,170,170,0.7)",fontFamily:"monospace",letterSpacing:1.5,background:"rgba(8,5,20,0.85)",padding:"1px 6px",borderRadius:3,pointerEvents:"none",fontWeight:"bold"}}>{"\u25BC LIGNE DE FRONT"}</div>
+        <div style={{position:"absolute",left:18,top:"48%",transform:"translateY(-50%)",fontSize:11,color:"rgba(255,170,170,0.7)",fontFamily:"var(--gx-font)",letterSpacing:0.35,background:"rgba(8,5,20,0.85)",padding:"1px 6px",borderRadius:3,pointerEvents:"none",fontWeight:"bold"}}>{"\u25BC LIGNE DE FRONT"}</div>
 
         {/* Deployment zone — pulses + glows green when valid drop, red when dragging out */}
         <div style={{position:"absolute",left:14,right:14,top:"52%",bottom:"3%",border:"2px dashed "+(drag?(dragOverZone?"rgba(120,255,180,0.75)":"rgba(255,150,150,0.5)"):"rgba(120,200,255,0.45)"),borderRadius:10,background:drag?(dragOverZone?"linear-gradient(180deg,rgba(80,220,140,0.10) 0%,rgba(80,220,140,0.20) 100%)":"linear-gradient(180deg,rgba(220,80,80,0.06) 0%,rgba(220,80,80,0.10) 100%)"):"linear-gradient(180deg,rgba(80,160,220,0.06) 0%,rgba(80,160,220,0.14) 100%)",display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column",pointerEvents:"none",animation:drag?"none":"dropPulse 3s ease-in-out infinite",transition:"border-color 0.15s,background 0.15s"}}>
-          {placements.length===0&&!drag&&<div style={{fontSize:11,color:"#88ccee",fontFamily:"monospace",letterSpacing:3,fontWeight:"bold"}}>{"\u2295 ZONE DE D\u00C9PLOIEMENT"}</div>}
-          {placements.length===0&&!drag&&<div style={{fontSize:9,color:"#5588aa",fontFamily:"monospace",letterSpacing:1,fontStyle:"italic",marginTop:6,opacity:0.85}}>{"Glissez vos vaisseaux ici"}</div>}
-          {drag&&drag.kind==="fromReserve"&&dragOverZone&&<div style={{fontSize:11,color:"#88ffbb",fontFamily:"monospace",letterSpacing:2,fontWeight:"bold",textShadow:"0 0 8px rgba(80,255,140,0.6)"}}>{"\u25BC RELÂCHEZ POUR PLACER"}</div>}
-          {drag&&drag.kind==="fromPlacement"&&!dragOverZone&&<div style={{fontSize:11,color:"#ffaaaa",fontFamily:"monospace",letterSpacing:2,fontWeight:"bold"}}>{"\u2715 RELÂCHEZ HORS ZONE POUR RETIRER"}</div>}
+          {placements.length===0&&!drag&&<div style={{fontSize:13,color:"#88ccee",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"\u2295 ZONE DE D\u00C9PLOIEMENT"}</div>}
+          {placements.length===0&&!drag&&<div style={{fontSize:11,color:"#a8c0da",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontStyle:"italic",marginTop:6,opacity:0.85}}>{"Glissez vos vaisseaux ici"}</div>}
+          {drag&&drag.kind==="fromReserve"&&dragOverZone&&<div style={{fontSize:13,color:"#88ffbb",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold",textShadow:"0 0 8px rgba(80,255,140,0.6)"}}>{"\u25BC RELÂCHEZ POUR PLACER"}</div>}
+          {drag&&drag.kind==="fromPlacement"&&!dragOverZone&&<div style={{fontSize:13,color:"#ffaaaa",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"\u2715 RELÂCHEZ HORS ZONE POUR RETIRER"}</div>}
         </div>
 
         {/* Placed squads */}
@@ -4049,7 +4050,7 @@ function BattlePlanScreen({plan,onCancel,onEngage}){
               onMouseDown={function(e){startDragFromPlacement(p,e);}}
               style={{position:"absolute",left:p.x+"%",top:p.y+"%",transform:"translate(-50%,-50%)",cursor:"grab",userSelect:"none",zIndex:10,touchAction:"none",animation:"squadPop 0.25s ease-out"}}>
               <div style={{width:42,height:42,borderRadius:"50%",background:"radial-gradient(circle,"+info.color+"55 0%,"+info.color+"22 55%,transparent 80%)",border:"2px solid "+info.color,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,filter:"drop-shadow(0 0 6px "+info.color+"99)"}}>{info.icon}</div>
-              <div style={{position:"absolute",bottom:-5,right:-5,background:"rgba(8,5,20,0.95)",border:"1px solid "+info.color,borderRadius:10,fontSize:10,padding:"1px 6px",color:"#fff",fontFamily:"monospace",fontWeight:"bold",letterSpacing:0.3}}>{p.count}</div>
+              <div style={{position:"absolute",bottom:-5,right:-5,background:"rgba(8,5,20,0.95)",border:"1px solid "+info.color,borderRadius:10,fontSize:12,padding:"1px 6px",color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.3}}>{p.count}</div>
             </div>
           );
         })}
@@ -4060,9 +4061,9 @@ function BattlePlanScreen({plan,onCancel,onEngage}){
 
       {/* Reserve cards (horizontal compact) — drag handles, simple pre-deploy of up to 5 ships */}
       <div style={{padding:"6px 10px 4px",flexShrink:0}}>
-        <div style={{fontSize:8,color:preDeployFull?"#ffaa66":"#88aacc",fontFamily:"monospace",letterSpacing:1.5,marginBottom:4,fontWeight:"bold",paddingLeft:2,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{fontSize:11,color:preDeployFull?"#ffaa66":"#88aacc",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:4,fontWeight:"bold",paddingLeft:2,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <span>{preDeployFull?"\u26A0\uFE0F MAX 5 PR\u00C9-D\u00C9PLOY\u00C9S \u2014 reste = r\u00e9serve combat":"\u{1F4E6} GLISSE \u00C0 LA CARTE \u00b7 max "+PRE_DEPLOY_MAX+" pr\u00e9-d\u00e9ploy\u00e9s"}</span>
-          <span style={{fontSize:7,color:"#88ddaa",letterSpacing:1,fontWeight:"normal",fontStyle:"italic"}}>{"reste : "+(totalAvail-totalDeployed)}</span>
+          <span style={{fontSize:11,color:"#88ddaa",letterSpacing:0.35,fontWeight:"normal",fontStyle:"italic"}}>{"reste : "+(totalAvail-totalDeployed)}</span>
         </div>
         <div style={{display:"flex",gap:5,overflowX:"auto",WebkitOverflowScrolling:"touch"}}>
           {Object.keys(SHIP_INFO).map(function(shipId){
@@ -4078,11 +4079,11 @@ function BattlePlanScreen({plan,onCancel,onEngage}){
                 onMouseDown={function(e){startDragFromCard(shipId,e);}}
                 style={{flex:1,minWidth:88,padding:"6px 8px",background:isThisDrag?"rgba(40,60,100,0.9)":"rgba(20,30,50,0.7)",border:"1px solid "+info.color+(disabled?"33":"77"),borderRadius:6,display:"flex",alignItems:"center",gap:6,cursor:disabled?"not-allowed":"grab",opacity:disabled?0.4:1,touchAction:"none",userSelect:"none",transition:"background 0.15s",position:"relative"}}>
                 <div style={{fontSize:14,filter:"drop-shadow(0 0 3px "+info.color+"66)",lineHeight:1,flexShrink:0}}>{info.icon}</div>
-                <div style={{fontSize:9,color:info.color,fontFamily:"monospace",letterSpacing:0.3,flex:1,minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{info.name}</div>
-                <div style={{fontSize:14,color:"#fff",fontFamily:"monospace",fontWeight:"bold",flexShrink:0}}>{rem}</div>
+                <div style={{fontSize:11,color:info.color,fontFamily:"var(--gx-font)",letterSpacing:0.3,flex:1,minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{info.name}</div>
+                <div style={{fontSize:14,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",flexShrink:0}}>{rem}</div>
                 <div onTouchStart={function(e){e.stopPropagation();e.preventDefault();setCounterInfo({shipType:shipId});}}
                   onMouseDown={function(e){e.stopPropagation();e.preventDefault();setCounterInfo({shipType:shipId});}}
-                  style={{position:"absolute",top:-6,right:-6,width:18,height:18,borderRadius:"50%",background:"rgba(20,30,50,0.95)",border:"1px solid "+info.color+"99",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:info.color,fontFamily:"monospace",fontWeight:"bold",cursor:"help",touchAction:"manipulation",userSelect:"none"}}>i</div>
+                  style={{position:"absolute",top:-6,right:-6,width:18,height:18,borderRadius:"50%",background:"rgba(20,30,50,0.95)",border:"1px solid "+info.color+"99",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,color:info.color,fontFamily:"var(--gx-font)",fontWeight:"bold",cursor:"help",touchAction:"manipulation",userSelect:"none"}}>i</div>
               </div>
             );
           })}
@@ -4091,7 +4092,7 @@ function BattlePlanScreen({plan,onCancel,onEngage}){
 
       {/* Engage button */}
       <div style={{padding:"4px 10px 10px",flexShrink:0}}>
-        <button onClick={function(){if(placements.length>0)onEngage(placements,computeReserve());}} disabled={placements.length===0} style={{width:"100%",padding:"11px 0",borderRadius:7,border:"1px solid "+(placements.length===0?"rgba(100,100,120,0.4)":"rgba(204,68,102,0.6)"),cursor:placements.length===0?"not-allowed":"pointer",background:placements.length===0?"linear-gradient(180deg,rgba(50,40,60,0.7),rgba(30,25,40,0.7))":"linear-gradient(180deg,rgba(200,40,80,0.9),rgba(140,20,50,0.9))",color:placements.length===0?"#7a7a8a":"#fff",fontFamily:"monospace",fontSize:12,letterSpacing:2.5,fontWeight:"bold",boxShadow:placements.length===0?"none":"0 0 16px rgba(220,80,100,0.4)",transition:"all 0.2s"}}>
+        <button onClick={function(){if(placements.length>0)onEngage(placements,computeReserve());}} disabled={placements.length===0} style={{width:"100%",padding:"11px 0",borderRadius:7,border:"1px solid "+(placements.length===0?"rgba(100,100,120,0.4)":"rgba(204,68,102,0.6)"),cursor:placements.length===0?"not-allowed":"pointer",background:placements.length===0?"linear-gradient(180deg,rgba(50,40,60,0.7),rgba(30,25,40,0.7))":"linear-gradient(180deg,rgba(200,40,80,0.9),rgba(140,20,50,0.9))",color:placements.length===0?"#7a7a8a":"#fff",fontFamily:"var(--gx-font)",fontSize:12,letterSpacing:0.35,fontWeight:"bold",boxShadow:placements.length===0?"none":"0 0 16px rgba(220,80,100,0.4)",transition:"all 0.2s"}}>
           {placements.length===0?"PR\u00C9-D\u00C9PLOIE AU MOINS 1 VAISSEAU":"\u2694\uFE0F ENGAGER \u00b7 "+totalAvail+" VAISSEAUX"}
         </button>
       </div>
@@ -4122,12 +4123,12 @@ function ComposePicker({shipType,info,currentInGroup,availInFleet,otherSlotsUsed
   var btnQuick={background:"rgba(60,80,120,0.55)",border:"1px solid "+info.color+"55",color:"#bbddff",fontSize:9,fontFamily:"monospace",letterSpacing:1,fontWeight:"bold",cursor:"pointer",padding:"5px 8px",borderRadius:5,WebkitTapHighlightColor:info.color+"55",touchAction:"manipulation",userSelect:"none",flex:1};
   return (
     <div onClick={onCancel} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9700,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(0,0,0,0.6)",backdropFilter:"blur(3px)",padding:20}}>
-      <div onClick={function(e){e.stopPropagation();}} style={{background:"linear-gradient(180deg,rgba(30,20,55,0.97),rgba(15,10,30,0.97))",border:"1px solid "+info.color+"88",borderRadius:12,padding:"18px 20px",minWidth:280,maxWidth:360,width:"100%",boxShadow:"0 0 28px "+info.color+"44, 0 8px 24px rgba(0,0,0,0.6)"}}>
+      <div className="ui-menu ui-sheet" onClick={function(e){e.stopPropagation();}} style={{padding:"18px 20px",minWidth:280,maxWidth:360,width:"100%"}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
           <div style={{fontSize:24,filter:"drop-shadow(0 0 6px "+info.color+"99)"}}>{info.icon}</div>
           <div style={{flex:1}}>
-            <div style={{fontSize:13,color:info.color,fontFamily:"monospace",fontWeight:"bold",letterSpacing:1.5}}>{info.name}</div>
-            <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace",marginTop:2}}>Combien apporter dans cette attaque ?</div>
+            <div style={{fontSize:13,color:info.color,fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{info.name}</div>
+            <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)",marginTop:2}}>Combien apporter dans cette attaque ?</div>
           </div>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
@@ -4141,11 +4142,11 @@ function ComposePicker({shipType,info,currentInGroup,availInFleet,otherSlotsUsed
           <button type="button" onClick={function(){setCount(clamp(Math.floor(max/2)));}} style={btnQuick}>{"\u00BD"}</button>
           <button type="button" onClick={function(){setCount(max);}} style={btnQuick}>{"MAX"}</button>
         </div>
-        <div style={{textAlign:"center",fontSize:22,color:"#fff",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,marginBottom:6}}>{count}<span style={{fontSize:12,color:"#7a99bb",marginLeft:6}}>{"/ "+max+" max"}</span></div>
-        <div style={{fontSize:8,color:"#7799aa",fontFamily:"monospace",letterSpacing:0.5,marginBottom:14,padding:"0 4px",textAlign:"center",lineHeight:1.5}}>{"Flotte totale : "+availInFleet+" \u00b7 Slots restants dans le quota : "+slotsAvailable}{max===0&&" \u00b7 Quota plein, baissez un autre type"}</div>
+        <div style={{textAlign:"center",fontSize:22,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35,marginBottom:6}}>{count}<span style={{fontSize:12,color:"#7a99bb",marginLeft:6}}>{"/ "+max+" max"}</span></div>
+        <div style={{fontSize:11,color:"#7799aa",fontFamily:"var(--gx-font)",letterSpacing:0.5,marginBottom:14,padding:"0 4px",textAlign:"center",lineHeight:1.5}}>{"Flotte totale : "+availInFleet+" \u00b7 Slots restants dans le quota : "+slotsAvailable}{max===0&&" \u00b7 Quota plein, baissez un autre type"}</div>
         <div style={{display:"flex",gap:8}}>
-          <button type="button" onClick={onCancel} style={{flex:1,padding:"11px 0",borderRadius:7,border:"1px solid rgba(150,100,120,0.5)",background:"rgba(40,20,30,0.7)",color:"#ccaabb",fontFamily:"monospace",fontSize:11,fontWeight:"bold",letterSpacing:1.5,cursor:"pointer",WebkitTapHighlightColor:"rgba(255,170,187,0.3)",touchAction:"manipulation"}}>{"ANNULER"}</button>
-          <button type="button" onClick={function(){onConfirm(count);}} style={{flex:2,padding:"11px 0",borderRadius:7,border:"1px solid "+info.color,background:"linear-gradient(180deg,"+info.color+"cc,"+info.color+"77)",color:"#0a0a18",fontFamily:"monospace",fontSize:11,fontWeight:"bold",letterSpacing:1.5,cursor:"pointer",boxShadow:"0 0 12px "+info.color+"66",WebkitTapHighlightColor:info.color+"99",touchAction:"manipulation"}}>{"\u2713 VALIDER"}</button>
+          <button type="button" onClick={onCancel} style={{flex:1,padding:"11px 0",borderRadius:7,border:"1px solid rgba(150,100,120,0.5)",background:"rgba(40,20,30,0.7)",color:"#ccaabb",fontFamily:"var(--gx-font)",fontSize:13,fontWeight:"bold",letterSpacing:0.35,cursor:"pointer",WebkitTapHighlightColor:"rgba(255,170,187,0.3)",touchAction:"manipulation"}}>{"ANNULER"}</button>
+          <button type="button" onClick={function(){onConfirm(count);}} style={{flex:2,padding:"11px 0",borderRadius:7,border:"1px solid "+info.color,background:"linear-gradient(180deg,"+info.color+"cc,"+info.color+"77)",color:"#0a0a18",fontFamily:"var(--gx-font)",fontSize:13,fontWeight:"bold",letterSpacing:0.35,cursor:"pointer",boxShadow:"0 0 12px "+info.color+"66",WebkitTapHighlightColor:info.color+"99",touchAction:"manipulation"}}>{"\u2713 VALIDER"}</button>
         </div>
       </div>
     </div>
@@ -4161,12 +4162,12 @@ function DropQuantityPicker({shipType,max,info,onConfirm,onCancel}){
   var btnHalfFull={background:"rgba(60,80,120,0.55)",border:"1px solid "+info.color+"55",color:"#bbddff",fontSize:10,fontFamily:"monospace",letterSpacing:1,fontWeight:"bold",cursor:"pointer",padding:"6px 10px",borderRadius:5,WebkitTapHighlightColor:info.color+"55",touchAction:"manipulation",userSelect:"none"};
   return (
     <div onClick={onCancel} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:500,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(0,0,0,0.55)",backdropFilter:"blur(3px)",padding:20}}>
-      <div onClick={function(e){e.stopPropagation();}} style={{background:"linear-gradient(180deg,rgba(30,20,55,0.97),rgba(15,10,30,0.97))",border:"1px solid "+info.color+"88",borderRadius:12,padding:"18px 20px",minWidth:260,maxWidth:340,width:"100%",boxShadow:"0 0 28px "+info.color+"44, 0 8px 24px rgba(0,0,0,0.6)"}}>
+      <div className="ui-menu ui-sheet" onClick={function(e){e.stopPropagation();}} style={{padding:"18px 20px",minWidth:260,maxWidth:340,width:"100%"}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
           <div style={{fontSize:24,filter:"drop-shadow(0 0 6px "+info.color+"99)"}}>{info.icon}</div>
           <div style={{flex:1}}>
-            <div style={{fontSize:13,color:info.color,fontFamily:"monospace",fontWeight:"bold",letterSpacing:1.5}}>{info.name}</div>
-            <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace",marginTop:2}}>Combien déployer ?</div>
+            <div style={{fontSize:13,color:info.color,fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{info.name}</div>
+            <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)",marginTop:2}}>Combien déployer ?</div>
           </div>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
@@ -4177,12 +4178,12 @@ function DropQuantityPicker({shipType,max,info,onConfirm,onCancel}){
         {/* MOITIÉ / count display / TOUT — buttons with visible background so they look clearly tappable */}
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14,gap:8}}>
           <button type="button" onClick={function(){setCount(clamp(Math.max(1,Math.floor(max/2))));}} style={btnHalfFull}>{"\u00BD MOITI\u00C9"}</button>
-          <div style={{fontSize:22,color:"#fff",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,flex:1,textAlign:"center"}}>{count}<span style={{fontSize:12,color:"#7a99bb",marginLeft:6}}>{"/ "+max}</span></div>
+          <div style={{fontSize:22,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35,flex:1,textAlign:"center"}}>{count}<span style={{fontSize:12,color:"#7a99bb",marginLeft:6}}>{"/ "+max}</span></div>
           <button type="button" onClick={function(){setCount(max);}} style={btnHalfFull}>{"TOUT"}</button>
         </div>
         <div style={{display:"flex",gap:8}}>
-          <button type="button" onClick={onCancel} style={{flex:1,padding:"11px 0",borderRadius:7,border:"1px solid rgba(150,100,120,0.5)",background:"rgba(40,20,30,0.7)",color:"#ccaabb",fontFamily:"monospace",fontSize:11,fontWeight:"bold",letterSpacing:1.5,cursor:"pointer",WebkitTapHighlightColor:"rgba(255,170,187,0.3)",touchAction:"manipulation"}}>{"ANNULER"}</button>
-          <button type="button" onClick={function(){onConfirm(count);}} style={{flex:2,padding:"11px 0",borderRadius:7,border:"1px solid "+info.color,background:"linear-gradient(180deg,"+info.color+"cc,"+info.color+"77)",color:"#0a0a18",fontFamily:"monospace",fontSize:11,fontWeight:"bold",letterSpacing:1.5,cursor:"pointer",boxShadow:"0 0 12px "+info.color+"66",WebkitTapHighlightColor:info.color+"99",touchAction:"manipulation"}}>{"\u2295 PLACER "+count}</button>
+          <button type="button" onClick={onCancel} style={{flex:1,padding:"11px 0",borderRadius:7,border:"1px solid rgba(150,100,120,0.5)",background:"rgba(40,20,30,0.7)",color:"#ccaabb",fontFamily:"var(--gx-font)",fontSize:13,fontWeight:"bold",letterSpacing:0.35,cursor:"pointer",WebkitTapHighlightColor:"rgba(255,170,187,0.3)",touchAction:"manipulation"}}>{"ANNULER"}</button>
+          <button type="button" onClick={function(){onConfirm(count);}} style={{flex:2,padding:"11px 0",borderRadius:7,border:"1px solid "+info.color,background:"linear-gradient(180deg,"+info.color+"cc,"+info.color+"77)",color:"#0a0a18",fontFamily:"var(--gx-font)",fontSize:13,fontWeight:"bold",letterSpacing:0.35,cursor:"pointer",boxShadow:"0 0 12px "+info.color+"66",WebkitTapHighlightColor:info.color+"99",touchAction:"manipulation"}}>{"\u2295 PLACER "+count}</button>
         </div>
       </div>
     </div>
@@ -4207,12 +4208,12 @@ function DeployQuantityPicker({shipType,maxAvail,maxPC,onConfirm,onCancel}){
   var btnHalfFull={background:"rgba(60,80,120,0.55)",border:"1px solid "+info.color+"55",color:"#bbddff",fontSize:10,fontFamily:"monospace",letterSpacing:1,fontWeight:"bold",cursor:"pointer",padding:"6px 10px",borderRadius:5,WebkitTapHighlightColor:info.color+"55",touchAction:"manipulation",userSelect:"none"};
   return (
     <div onClick={onCancel} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:500,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(0,0,0,0.55)",backdropFilter:"blur(3px)",padding:20}}>
-      <div onClick={function(e){e.stopPropagation();}} style={{background:"linear-gradient(180deg,rgba(20,30,55,0.97),rgba(10,15,30,0.97))",border:"1px solid "+info.color+"88",borderRadius:12,padding:"18px 20px",minWidth:260,maxWidth:340,width:"100%",boxShadow:"0 0 28px "+info.color+"44, 0 8px 24px rgba(0,0,0,0.6)"}}>
+      <div className="ui-menu ui-sheet" onClick={function(e){e.stopPropagation();}} style={{padding:"18px 20px",minWidth:260,maxWidth:340,width:"100%"}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
           <div style={{fontSize:24,filter:"drop-shadow(0 0 6px "+info.color+"99)"}}>{info.icon}</div>
           <div style={{flex:1}}>
-            <div style={{fontSize:13,color:info.color,fontFamily:"monospace",fontWeight:"bold",letterSpacing:1.5}}>{info.name}</div>
-            <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace",marginTop:2}}>{"D\u00e9ploiement temps r\u00e9el \u00b7 1 PC = 1 vaisseau"}</div>
+            <div style={{fontSize:13,color:info.color,fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{info.name}</div>
+            <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)",marginTop:2}}>{"D\u00e9ploiement temps r\u00e9el \u00b7 1 PC = 1 vaisseau"}</div>
           </div>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
@@ -4222,13 +4223,13 @@ function DeployQuantityPicker({shipType,maxAvail,maxPC,onConfirm,onCancel}){
         </div>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,gap:8}}>
           <button type="button" onClick={function(){setCount(clamp(Math.max(1,Math.floor(max/2))));}} style={btnHalfFull}>{"\u00BD MOITI\u00C9"}</button>
-          <div style={{fontSize:22,color:"#fff",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,flex:1,textAlign:"center"}}>{count}<span style={{fontSize:12,color:"#7a99bb",marginLeft:6}}>{"/ "+max}</span></div>
+          <div style={{fontSize:22,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35,flex:1,textAlign:"center"}}>{count}<span style={{fontSize:12,color:"#7a99bb",marginLeft:6}}>{"/ "+max}</span></div>
           <button type="button" onClick={function(){setCount(max);}} style={btnHalfFull}>{"MAX"}</button>
         </div>
-        <div style={{fontSize:8,color:"#7799aa",fontFamily:"monospace",letterSpacing:0.5,marginBottom:12,padding:"0 4px",textAlign:"center"}}>{"R\u00e9serve : "+maxAvail+" \u00b7 PC dispo : "+maxPC}</div>
+        <div style={{fontSize:11,color:"#7799aa",fontFamily:"var(--gx-font)",letterSpacing:0.5,marginBottom:12,padding:"0 4px",textAlign:"center"}}>{"R\u00e9serve : "+maxAvail+" \u00b7 PC dispo : "+maxPC}</div>
         <div style={{display:"flex",gap:8}}>
-          <button type="button" onClick={onCancel} style={{flex:1,padding:"11px 0",borderRadius:7,border:"1px solid rgba(150,100,120,0.5)",background:"rgba(40,20,30,0.7)",color:"#ccaabb",fontFamily:"monospace",fontSize:11,fontWeight:"bold",letterSpacing:1.5,cursor:"pointer",WebkitTapHighlightColor:"rgba(255,170,187,0.3)",touchAction:"manipulation"}}>{"ANNULER"}</button>
-          <button type="button" onClick={function(){onConfirm(count);}} style={{flex:2,padding:"11px 0",borderRadius:7,border:"1px solid "+info.color,background:"linear-gradient(180deg,"+info.color+"cc,"+info.color+"77)",color:"#0a0a18",fontFamily:"monospace",fontSize:11,fontWeight:"bold",letterSpacing:1.5,cursor:"pointer",boxShadow:"0 0 12px "+info.color+"66",WebkitTapHighlightColor:info.color+"99",touchAction:"manipulation"}}>{"\u25B6 D\u00c9PLOYER "+count}</button>
+          <button type="button" onClick={onCancel} style={{flex:1,padding:"11px 0",borderRadius:7,border:"1px solid rgba(150,100,120,0.5)",background:"rgba(40,20,30,0.7)",color:"#ccaabb",fontFamily:"var(--gx-font)",fontSize:13,fontWeight:"bold",letterSpacing:0.35,cursor:"pointer",WebkitTapHighlightColor:"rgba(255,170,187,0.3)",touchAction:"manipulation"}}>{"ANNULER"}</button>
+          <button type="button" onClick={function(){onConfirm(count);}} style={{flex:2,padding:"11px 0",borderRadius:7,border:"1px solid "+info.color,background:"linear-gradient(180deg,"+info.color+"cc,"+info.color+"77)",color:"#0a0a18",fontFamily:"var(--gx-font)",fontSize:13,fontWeight:"bold",letterSpacing:0.35,cursor:"pointer",boxShadow:"0 0 12px "+info.color+"66",WebkitTapHighlightColor:info.color+"99",touchAction:"manipulation"}}>{"\u25B6 D\u00c9PLOYER "+count}</button>
         </div>
       </div>
     </div>
@@ -4251,44 +4252,44 @@ function ShipCounterInfo({shipType,info,onClose}){
     return (
       <div style={{display:"inline-flex",alignItems:"center",gap:4,padding:"3px 7px",background:"rgba(20,30,50,0.7)",border:"1px solid "+lbl.color+"66",borderRadius:5,marginRight:5,marginBottom:4}}>
         <span style={{fontSize:13}}>{lbl.icon}</span>
-        <span style={{fontSize:9,color:lbl.color,fontFamily:"monospace",letterSpacing:0.3}}>{lbl.name}</span>
+        <span style={{fontSize:11,color:lbl.color,fontFamily:"var(--gx-font)",letterSpacing:0.3}}>{lbl.name}</span>
       </div>
     );
   }
   
   return (
     <div onClick={onClose} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:500,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(0,0,0,0.55)",backdropFilter:"blur(3px)",padding:20}}>
-      <div onClick={function(e){e.stopPropagation();}} style={{background:"linear-gradient(180deg,rgba(30,20,55,0.97),rgba(15,10,30,0.97))",border:"1px solid "+color+"88",borderRadius:12,padding:"18px 20px",minWidth:280,maxWidth:360,width:"100%",boxShadow:"0 0 28px "+color+"44, 0 8px 24px rgba(0,0,0,0.6)"}}>
+      <div className="ui-menu ui-sheet" onClick={function(e){e.stopPropagation();}} style={{padding:"18px 20px",minWidth:280,maxWidth:360,width:"100%"}}>
         {/* Header */}
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
           <div style={{fontSize:26,filter:"drop-shadow(0 0 6px "+color+"99)"}}>{info.icon}</div>
           <div style={{flex:1}}>
-            <div style={{fontSize:14,color:color,fontFamily:"monospace",fontWeight:"bold",letterSpacing:1.5}}>{info.name}</div>
-            <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace",marginTop:2,letterSpacing:0.5}}>Caractéristiques et matchups</div>
+            <div style={{fontSize:14,color:color,fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{info.name}</div>
+            <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)",marginTop:2,letterSpacing:0.5}}>Caractéristiques et matchups</div>
           </div>
-          <button onClick={onClose} style={{background:"transparent",border:"1px solid #aa4466",borderRadius:5,color:"#ffaabb",fontSize:12,padding:"3px 9px",cursor:"pointer",fontFamily:"monospace",fontWeight:"bold",lineHeight:1}}>{"\u2715"}</button>
+          <button onClick={onClose} style={{background:"transparent",border:"1px solid #aa4466",borderRadius:5,color:"#ffaabb",fontSize:12,padding:"3px 9px",cursor:"pointer",fontFamily:"var(--gx-font)",fontWeight:"bold",lineHeight:1}}>{"\u2715"}</button>
         </div>
         {/* Stats grid */}
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:14,padding:"8px 10px",background:"rgba(10,15,30,0.6)",borderRadius:7}}>
-          <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace"}}>{"PV"}</div>
-          <div style={{fontSize:11,color:"#fff",fontFamily:"monospace",fontWeight:"bold",textAlign:"right"}}>{stats.hp}</div>
-          <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace"}}>{"DPS"}</div>
-          <div style={{fontSize:11,color:"#fff",fontFamily:"monospace",fontWeight:"bold",textAlign:"right"}}>{stats.dps}</div>
-          <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace"}}>{"Portée"}</div>
-          <div style={{fontSize:11,color:"#fff",fontFamily:"monospace",fontWeight:"bold",textAlign:"right"}}>{stats.range}</div>
-          <div style={{fontSize:9,color:"#7a99bb",fontFamily:"monospace"}}>{"Vitesse"}</div>
-          <div style={{fontSize:11,color:"#fff",fontFamily:"monospace",fontWeight:"bold",textAlign:"right"}}>{stats.speed}</div>
+        <div className="ui-card" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:14,padding:"8px 10px"}}>
+          <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)"}}>{"PV"}</div>
+          <div style={{fontSize:13,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",textAlign:"right"}}>{stats.hp}</div>
+          <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)"}}>{"DPS"}</div>
+          <div style={{fontSize:13,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",textAlign:"right"}}>{stats.dps}</div>
+          <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)"}}>{"Portée"}</div>
+          <div style={{fontSize:13,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",textAlign:"right"}}>{stats.range}</div>
+          <div style={{fontSize:11,color:"#7a99bb",fontFamily:"var(--gx-font)"}}>{"Vitesse"}</div>
+          <div style={{fontSize:13,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",textAlign:"right"}}>{stats.speed}</div>
         </div>
         {/* Strong against */}
         <div style={{marginBottom:12}}>
-          <div style={{fontSize:9,color:"#88dd88",fontFamily:"monospace",letterSpacing:1.5,marginBottom:6,fontWeight:"bold"}}>{"\u2B06 FORT CONTRE (×1.5)"}</div>
-          {matchup.strong.length===0?<div style={{fontSize:10,color:"#5a7a8a",fontFamily:"monospace",fontStyle:"italic",paddingLeft:4}}>{"Aucune cible privilégiée"}</div>:
+          <div style={{fontSize:11,color:"#88dd88",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:6,fontWeight:"bold"}}>{"\u2B06 FORT CONTRE (×1.5)"}</div>
+          {matchup.strong.length===0?<div style={{fontSize:12,color:"#5a7a8a",fontFamily:"var(--gx-font)",fontStyle:"italic",paddingLeft:4}}>{"Aucune cible privilégiée"}</div>:
             <div style={{display:"flex",flexWrap:"wrap"}}>{matchup.strong.map(function(t){return <TypeIcon key={"s"+t} type={t}/>;})}</div>}
         </div>
         {/* Weak against */}
         <div style={{marginBottom:6}}>
-          <div style={{fontSize:9,color:"#dd8888",fontFamily:"monospace",letterSpacing:1.5,marginBottom:6,fontWeight:"bold"}}>{"\u2B07 FAIBLE CONTRE (subit ×1.5)"}</div>
-          {matchup.weak.length===0?<div style={{fontSize:10,color:"#5a7a8a",fontFamily:"monospace",fontStyle:"italic",paddingLeft:4}}>{"Aucune contre-attaque connue"}</div>:
+          <div style={{fontSize:11,color:"#dd8888",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:6,fontWeight:"bold"}}>{"\u2B07 FAIBLE CONTRE (subit ×1.5)"}</div>
+          {matchup.weak.length===0?<div style={{fontSize:12,color:"#5a7a8a",fontFamily:"var(--gx-font)",fontStyle:"italic",paddingLeft:4}}>{"Aucune contre-attaque connue"}</div>:
             <div style={{display:"flex",flexWrap:"wrap"}}>{matchup.weak.map(function(t){return <TypeIcon key={"w"+t} type={t}/>;})}</div>}
         </div>
       </div>
@@ -7620,30 +7621,30 @@ function CombatResultModal({result,targetPlanet,testMode,onClose}){
   
   return (
     <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,0.85)",zIndex:400,display:"flex",alignItems:"center",justifyContent:"center",padding:14,backdropFilter:"blur(8px)"}}>
-      <div style={{maxWidth:480,width:"100%",maxHeight:"92vh",overflow:"auto",WebkitOverflowScrolling:"touch",background:isWin?"linear-gradient(135deg,rgba(20,60,40,0.97),rgba(10,40,25,0.97))":"linear-gradient(135deg,rgba(60,15,25,0.97),rgba(40,8,15,0.97))",border:"2px solid "+(isWin?"rgba(100,220,140,0.6)":"rgba(220,80,100,0.6)"),borderRadius:10,padding:20,boxShadow:"0 0 40px "+(isWin?"rgba(100,220,140,0.4)":"rgba(220,80,100,0.4)")}}>
+      <div className="ui-menu ui-sheet" style={{maxWidth:480,width:"100%",maxHeight:"92vh",overflow:"auto",WebkitOverflowScrolling:"touch",padding:20}}>
         
         {/* Big victory/defeat banner */}
         <div style={{textAlign:"center",marginBottom:18,paddingBottom:12,borderBottom:"1px solid "+(isWin?"rgba(100,220,140,0.3)":"rgba(220,80,100,0.3)")}}>
           <div style={{fontSize:32,marginBottom:6}}>{isWin?"\u{1F3C6}":"\u{1F480}"}</div>
-          <div style={{fontSize:22,color:isWin?"#88ee99":"#ff8899",fontFamily:"monospace",fontWeight:"bold",letterSpacing:5,textShadow:"0 0 20px "+(isWin?"#44dd66":"#ee4466")}}>{isWin?"VICTOIRE":"DÉFAITE"}</div>
-          <div style={{fontSize:10,color:isWin?"#88cc99":"#cc8899",fontFamily:"monospace",marginTop:6,letterSpacing:1.5}}>Bataille de {targetPlanet&&targetPlanet.name}</div>
+          <div style={{fontSize:22,color:isWin?"#88ee99":"#ff8899",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35,textShadow:"0 0 20px "+(isWin?"#44dd66":"#ee4466")}}>{isWin?"VICTOIRE":"DÉFAITE"}</div>
+          <div style={{fontSize:12,color:isWin?"#88cc99":"#cc8899",fontFamily:"var(--gx-font)",marginTop:6,letterSpacing:0.35}}>Bataille de {targetPlanet&&targetPlanet.name}</div>
         </div>
         
         {/* Your fleet section */}
-        <div style={{marginBottom:14,padding:"10px 12px",background:"rgba(20,40,80,0.4)",border:"1px solid rgba(68,136,204,0.4)",borderRadius:6}}>
-          <div style={{fontSize:9,color:"#88ccff",fontFamily:"monospace",letterSpacing:1.8,marginBottom:8,fontWeight:"bold"}}>{"\u{1F535} VOTRE FLOTTE"}</div>
-          <div style={{fontSize:9,color:"#aaccee",fontFamily:"monospace",letterSpacing:1,marginBottom:4}}>PERTES</div>
+        <div className="ui-card" style={{marginBottom:14,padding:"10px 12px"}}>
+          <div style={{fontSize:11,color:"#88ccff",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:8,fontWeight:"bold"}}>{"\u{1F535} VOTRE FLOTTE"}</div>
+          <div style={{fontSize:11,color:"#aaccee",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:4}}>PERTES</div>
           {renderLosses(result.attackerLosses,SHIP_INFO)}
         </div>
         
         {/* Enemy section */}
-        <div style={{marginBottom:14,padding:"10px 12px",background:"rgba(80,20,30,0.4)",border:"1px solid rgba(204,68,102,0.4)",borderRadius:6}}>
-          <div style={{fontSize:9,color:"#ff88aa",fontFamily:"monospace",letterSpacing:1.8,marginBottom:8,fontWeight:"bold"}}>{"\u{1F534} FLOTTE ENNEMIE"}</div>
-          <div style={{fontSize:9,color:"#eeaacc",fontFamily:"monospace",letterSpacing:1,marginBottom:4}}>PERTES</div>
+        <div className="ui-card" style={{marginBottom:14,padding:"10px 12px"}}>
+          <div style={{fontSize:11,color:"#ff88aa",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:8,fontWeight:"bold"}}>{"\u{1F534} FLOTTE ENNEMIE"}</div>
+          <div style={{fontSize:11,color:"#eeaacc",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:4}}>PERTES</div>
           {renderLosses(result.defenderLosses,SHIP_INFO)}
           {Object.values(result.defenseLosses).some(function(v){return v>0;})&&
             <div style={{marginTop:8,paddingTop:6,borderTop:"1px dashed rgba(204,68,102,0.3)"}}>
-              <div style={{fontSize:9,color:"#eeaacc",fontFamily:"monospace",letterSpacing:1,marginBottom:4}}>DÉFENSES DÉTRUITES</div>
+              <div style={{fontSize:11,color:"#eeaacc",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:4}}>DÉFENSES DÉTRUITES</div>
               {renderLosses(result.defenseLosses,DEF_INFO)}
             </div>
           }
@@ -7651,12 +7652,12 @@ function CombatResultModal({result,targetPlanet,testMode,onClose}){
         
         {/* Banner about test mode or real losses */}
         {testMode?
-          <div style={{padding:8,background:"rgba(180,150,80,0.15)",border:"1px solid rgba(180,150,80,0.4)",borderRadius:5,marginBottom:14,fontSize:9,color:"#ddcc88",fontFamily:"monospace",lineHeight:1.5,textAlign:"center"}}>{"\u{1F9EA} MODE TEST : Aucune perte n\u2019a \u00E9t\u00E9 appliqu\u00E9e \u00E0 votre flotte."}</div>
+          <div style={{padding:8,background:"rgba(180,150,80,0.15)",border:"1px solid rgba(180,150,80,0.4)",borderRadius:5,marginBottom:14,fontSize:11,color:"#ddcc88",fontFamily:"var(--gx-font)",lineHeight:1.5,textAlign:"center"}}>{"\u{1F9EA} MODE TEST : Aucune perte n\u2019a \u00E9t\u00E9 appliqu\u00E9e \u00E0 votre flotte."}</div>
           :
-          <div style={{padding:8,background:"rgba(180,40,60,0.15)",border:"1px solid rgba(220,80,100,0.4)",borderRadius:5,marginBottom:14,fontSize:9,color:"#ffaaaa",fontFamily:"monospace",lineHeight:1.5,textAlign:"center"}}>{"\u26A0\uFE0F Vos vaisseaux perdus ont \u00E9t\u00E9 retir\u00E9s de votre flotte."}</div>
+          <div style={{padding:8,background:"rgba(180,40,60,0.15)",border:"1px solid rgba(220,80,100,0.4)",borderRadius:5,marginBottom:14,fontSize:11,color:"#ffaaaa",fontFamily:"var(--gx-font)",lineHeight:1.5,textAlign:"center"}}>{"\u26A0\uFE0F Vos vaisseaux perdus ont \u00E9t\u00E9 retir\u00E9s de votre flotte."}</div>
         }
         
-        <button onClick={onClose} style={{width:"100%",padding:"14px 0",borderRadius:6,border:"1px solid "+(isWin?"#66cc88":"#cc6688"),cursor:"pointer",background:isWin?"linear-gradient(180deg,rgba(60,180,100,0.85),rgba(30,120,60,0.85))":"linear-gradient(180deg,rgba(200,40,80,0.85),rgba(140,20,50,0.85))",color:"#fff",fontFamily:"monospace",fontSize:12,letterSpacing:2.5,fontWeight:"bold"}}>{"\u{1F30C} RETOUR À LA GALAXIE"}</button>
+        <button onClick={onClose} style={{width:"100%",padding:"14px 0",borderRadius:6,border:"1px solid "+(isWin?"#66cc88":"#cc6688"),cursor:"pointer",background:isWin?"linear-gradient(180deg,rgba(60,180,100,0.85),rgba(30,120,60,0.85))":"linear-gradient(180deg,rgba(200,40,80,0.85),rgba(140,20,50,0.85))",color:"#fff",fontFamily:"var(--gx-font)",fontSize:12,letterSpacing:0.35,fontWeight:"bold"}}>{"\u{1F30C} RETOUR À LA GALAXIE"}</button>
       </div>
     </div>
   );
@@ -8033,13 +8034,13 @@ function ExplorationMode({owner,inspect,paused,renderer,startIndex,planets,playe
         var playerPlanet=planets[playerIdx];
         return (
           <div style={{position:"absolute",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,8,0.85)",zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",pointerEvents:"auto",padding:20,backdropFilter:"blur(8px)"}} onClick={()=>setAnalyzeModal(null)}>
-            <div onClick={function(e){e.stopPropagation();}} style={{background:"linear-gradient(145deg,rgba(20,15,35,0.98),rgba(10,8,20,0.98))",border:"1px solid #6644aa",borderRadius:10,padding:18,maxWidth:520,width:"100%",maxHeight:"90vh",overflowY:"auto",fontFamily:"monospace",color:"#d8b8ff",boxShadow:"0 0 30px rgba(170,100,255,0.4)"}}>
+            <div className="ui-menu ui-sheet" onClick={function(e){e.stopPropagation();}} style={{padding:18,maxWidth:520,width:"100%",maxHeight:"90vh",overflowY:"auto",fontFamily:"var(--gx-font)",color:"#d8b8ff"}}>
               <div style={{borderBottom:"1px solid #4a3070",paddingBottom:10,marginBottom:12}}>
-                <div style={{fontSize:14,fontWeight:"bold",letterSpacing:1,color:"#fff"}}>{(atype&&atype.name||"?").toUpperCase()}</div>
-                <div style={{fontSize:9,color:"#9a8ac0",marginTop:4,lineHeight:1.4}}>{atype.description}</div>
-                <div style={{fontSize:8,color:"#7a6aa0",marginTop:6,letterSpacing:1}}>{"INTENSIT\u00C9 : "+Math.round(anom.intensity*100)+"%"}</div>
+                <div style={{fontSize:14,fontWeight:"bold",letterSpacing:0.35,color:"#fff"}}>{(atype&&atype.name||"?").toUpperCase()}</div>
+                <div style={{fontSize:11,color:"#9a8ac0",marginTop:4,lineHeight:1.4}}>{atype.description}</div>
+                <div style={{fontSize:11,color:"#7a6aa0",marginTop:6,letterSpacing:0.35}}>{"INTENSIT\u00C9 : "+Math.round(anom.intensity*100)+"%"}</div>
               </div>
-              <div style={{fontSize:9,color:"#aa88dd",marginBottom:8,letterSpacing:1,fontWeight:"bold"}}>{"\u{1F4CB} OPTIONS D\u2019ANALYSE"}</div>
+              <div style={{fontSize:11,color:"#aa88dd",marginBottom:8,letterSpacing:0.35,fontWeight:"bold"}}>{"\u{1F4CB} OPTIONS D\u2019ANALYSE"}</div>
               {choices.map(function(c,ci){
                 var cargos=computeAnomalyCargos(anom,c);
                 var travelMs=computeAnomalyTravelMs(anom,playerPlanet,c);
@@ -8061,10 +8062,10 @@ function ExplorationMode({owner,inspect,paused,renderer,startIndex,planets,playe
                 }
                 return (
                   <div key={c.id} style={{background:"rgba(40,25,70,0.5)",border:"1px solid "+(ci===0?"#5588cc":(ci===1?"#cc8855":"#cc55aa")),borderRadius:8,padding:10,marginBottom:8}}>
-                    <div style={{fontSize:11,fontWeight:"bold",color:"#fff",letterSpacing:0.5}}>{c.label}</div>
-                    <div style={{fontSize:8,color:"#9a8ac0",marginTop:3,lineHeight:1.3}}>{c.desc}</div>
-                    <div style={{fontSize:9,color:"#a8e0a8",marginTop:6,fontWeight:"bold"}}>{"\u{1F381} "+rewardText}</div>
-                    <div style={{display:"flex",gap:10,marginTop:5,fontSize:8,color:"#7a8aa8"}}>
+                    <div style={{fontSize:13,fontWeight:"bold",color:"#fff",letterSpacing:0.5}}>{c.label}</div>
+                    <div style={{fontSize:11,color:"#9a8ac0",marginTop:3,lineHeight:1.3}}>{c.desc}</div>
+                    <div style={{fontSize:11,color:"#a8e0a8",marginTop:6,fontWeight:"bold"}}>{"\u{1F381} "+rewardText}</div>
+                    <div style={{display:"flex",gap:10,marginTop:5,fontSize:11,color:"#7a8aa8"}}>
                       <span>{"\u{1F680} "+cargos+" cargo(s)"}</span>
                       <span>{"\u{23F1} "+travelMin+" min"}</span>
                       <span>{"\u26FD "+fuelCost+" deut"}</span>
@@ -8102,11 +8103,11 @@ function ExplorationMode({owner,inspect,paused,renderer,startIndex,planets,playe
                         AudioEngine.safeBuildDone&&AudioEngine.safeBuildDone();
                         setAnalyzeModal(null);
                       }
-                    }} style={{marginTop:8,width:"100%",padding:"8px 0",background:((myState&&myState.ships&&myState.ships.cargo||0)>=cargos&&(myState&&myState.resources&&myState.resources.deut||0)>=fuelCost)?"linear-gradient(135deg,rgba(80,50,140,0.9),rgba(50,30,90,0.9))":"rgba(40,30,40,0.6)",border:"1px solid "+(((myState&&myState.ships&&myState.ships.cargo||0)>=cargos&&(myState&&myState.resources&&myState.resources.deut||0)>=fuelCost)?"#aa66ff":"#553355"),borderRadius:6,color:((myState&&myState.ships&&myState.ships.cargo||0)>=cargos&&(myState&&myState.resources&&myState.resources.deut||0)>=fuelCost)?"#fff":"#7a6680",fontSize:10,cursor:"pointer",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1}}>{((myState&&myState.ships&&myState.ships.cargo||0)>=cargos&&(myState&&myState.resources&&myState.resources.deut||0)>=fuelCost)?"LANCER L\u2019EXP\u00C9DITION":"RESSOURCES INSUFFISANTES"}</button>
+                    }} style={{marginTop:8,width:"100%",padding:"8px 0",background:((myState&&myState.ships&&myState.ships.cargo||0)>=cargos&&(myState&&myState.resources&&myState.resources.deut||0)>=fuelCost)?"linear-gradient(135deg,rgba(80,50,140,0.9),rgba(50,30,90,0.9))":"rgba(40,30,40,0.6)",border:"1px solid "+(((myState&&myState.ships&&myState.ships.cargo||0)>=cargos&&(myState&&myState.resources&&myState.resources.deut||0)>=fuelCost)?"#aa66ff":"#553355"),borderRadius:6,color:((myState&&myState.ships&&myState.ships.cargo||0)>=cargos&&(myState&&myState.resources&&myState.resources.deut||0)>=fuelCost)?"#fff":"#7a6680",fontSize:12,cursor:"pointer",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{((myState&&myState.ships&&myState.ships.cargo||0)>=cargos&&(myState&&myState.resources&&myState.resources.deut||0)>=fuelCost)?"LANCER L\u2019EXP\u00C9DITION":"RESSOURCES INSUFFISANTES"}</button>
                   </div>
                 );
               })}
-              <button onClick={()=>setAnalyzeModal(null)} style={{width:"100%",padding:"8px 0",background:"rgba(20,15,30,0.8)",border:"1px solid #4a3070",borderRadius:6,color:"#9a8ac0",fontSize:9,cursor:"pointer",fontFamily:"monospace",letterSpacing:1,marginTop:4}}>{"ANNULER"}</button>
+              <button onClick={()=>setAnalyzeModal(null)} style={{width:"100%",padding:"8px 0",background:"rgba(20,15,30,0.8)",border:"1px solid #4a3070",borderRadius:6,color:"#9a8ac0",fontSize:11,cursor:"pointer",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginTop:4}}>{"ANNULER"}</button>
             </div>
           </div>
         );
@@ -9166,24 +9167,24 @@ function ZoneInfoModal({zone,onClose}){
   };
   const _rs0={position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9999,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",background:"rgba(0,5,15,.85)",backdropFilter:"blur(6px)",WebkitBackdropFilter:"blur(6px)",display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"4vh 12px"};
   return(<div onClick={onClose} style={_rs0}>
-      <div onClick={e=>e.stopPropagation()} style={{width:"min(320px,94vw)",background:"linear-gradient(160deg,#07101f,#0a1628)",border:"1px solid #1a3050",borderRadius:16,padding:18,fontFamily:"monospace",color:"#9abcd8",boxShadow:"0 0 40px rgba(0,20,80,.9)"}}>
+      <div className="ui-menu ui-sheet" onClick={e=>e.stopPropagation()} style={{width:"min(320px,94vw)",padding:18,fontFamily:"var(--gx-font)",color:"#9abcd8"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div style={{display:"flex",alignItems:"center",gap:10}}>
-            <span style={{fontSize:28}}>{TERRAIN_ICONS[zone.type]||"🗺️"}</span>
+            <Emblem name={zone.type}/>
             <div>
               <div style={{fontSize:13,color:"#c8e0ff"}}>{zone.name}</div>
-              <div style={{fontSize:9,color:"#2a4a6a",marginTop:1}}>{terrain.name||zone.type}</div>
+              <div style={{fontSize:11,color:"#a8c0da",marginTop:1}}>{terrain.name||zone.type}</div>
             </div>
           </div>
-          <button onClick={onClose} style={{background:"transparent",border:"none",color:"#2a4060",cursor:"pointer",fontSize:18}}>{"✕"}</button>
+          <button onClick={onClose} style={{background:"transparent",border:"none",color:"#a8c0da",cursor:"pointer",fontSize:18}}>{"✕"}</button>
         </div>
-        <div style={{fontSize:9,color:"#3a5a7a",lineHeight:1.6,marginBottom:12,padding:"7px 10px",borderRadius:8,background:"rgba(10,25,50,.4)",border:"1px solid #0d2035"}}>
+        <div className="ui-card" style={{fontSize:11,color:"#3a5a7a",lineHeight:1.6,marginBottom:12,padding:"7px 10px"}}>
           {TERRAIN_DESC[zone.type]||"Zone de terrain disponible."}
         </div>
         <div style={{marginBottom:12}}>
-          <div style={{fontSize:8,color:"#1e3050",letterSpacing:2,marginBottom:6}}>{"BONUS DE ZONE"}</div>
+          <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:6}}>{"BONUS DE ZONE"}</div>
           {(()=>{const zoneKeys=bonusKeys.filter(k=>k.indexOf("qg")!==0);
-            if(zoneKeys.length===0)return(<div style={{fontSize:9,color:"#2a4a6a",padding:"5px 8px"}}>{"Aucun bonus de terrain"}</div>);
+            if(zoneKeys.length===0)return(<div style={{fontSize:11,color:"#a8c0da",padding:"5px 8px"}}>{"Aucun bonus de terrain"}</div>);
             return zoneKeys.map(k=>{
               const pct=Math.round(bonuses[k]*100);
               const meta=k==="metal"?{col:"#ffaa44",ic:"⛏️",lbl:"production de métal",sign:"+"}
@@ -9196,8 +9197,8 @@ function ZoneInfoModal({zone,onClose}){
               return(<div key={k} style={{display:"flex",alignItems:"center",gap:8,marginBottom:5,padding:"5px 8px",borderRadius:7,background:"rgba(15,35,70,.5)"}}>
                   <span style={{fontSize:16}}>{meta.ic}</span>
                   <div>
-                    <div style={{fontSize:11,color:meta.col,fontFamily:"monospace",fontWeight:"bold"}}>{meta.sign+pct+"%"}</div>
-                    <div style={{fontSize:8,color:"#2a4a6a"}}>{meta.lbl}</div>
+                    <div style={{fontSize:13,color:meta.col,fontFamily:"var(--gx-font)",fontWeight:"bold"}}>{meta.sign+pct+"%"}</div>
+                    <div style={{fontSize:11,color:"#a8c0da"}}>{meta.lbl}</div>
                   </div>
                 </div>);
             });
@@ -9214,7 +9215,7 @@ function ZoneInfoModal({zone,onClose}){
             qgDeutStorage:{ic:"⚗️",lbl:"stockage de deutérium",col:"#7adda0"},
             qgCrystalProd:{ic:"💎",lbl:"production de cristal",col:"#7adfe8"}};
           return(<div style={{marginBottom:12}}>
-            <div style={{fontSize:8,color:"#1e3050",letterSpacing:2,marginBottom:6}}>{"BONUS SI QG ICI"}</div>
+            <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:6}}>{"BONUS SI QG ICI"}</div>
             {qgKeys.map(k=>{
               const pct=Math.round(bonuses[k]*100);
               const meta=QG_LBL[k]||{ic:"★",lbl:k,col:"#9adda0"};
@@ -9222,8 +9223,8 @@ function ZoneInfoModal({zone,onClose}){
               return(<div key={k} style={{display:"flex",alignItems:"center",gap:8,marginBottom:5,padding:"5px 8px",borderRadius:7,background:"rgba(40,30,60,.5)",border:"1px solid rgba(100,80,160,.3)"}}>
                 <span style={{fontSize:16}}>{meta.ic}</span>
                 <div>
-                  <div style={{fontSize:11,color:meta.col,fontFamily:"monospace",fontWeight:"bold"}}>{sign+pct+"%"}</div>
-                  <div style={{fontSize:8,color:"#6a5a8a"}}>{meta.lbl}</div>
+                  <div style={{fontSize:13,color:meta.col,fontFamily:"var(--gx-font)",fontWeight:"bold"}}>{sign+pct+"%"}</div>
+                  <div style={{fontSize:11,color:"#6a5a8a"}}>{meta.lbl}</div>
                 </div>
               </div>);
             })}
@@ -9231,7 +9232,7 @@ function ZoneInfoModal({zone,onClose}){
         })()}
         {bestBlds.length>0&&(
           <div>
-            <div style={{fontSize:8,color:"#1e3050",letterSpacing:2,marginBottom:6}}>{"BÂTIMENTS CONSEILLÉS"}</div>
+            <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:6}}>{"BÂTIMENTS CONSEILLÉS"}</div>
             {bestBlds.map(b=>{
               const keyFor=b.produces==="speed"?"buildSpeed":b.produces==="ships"?"shipCost":b.produces;
               const bv=bonuses[keyFor];
@@ -9239,8 +9240,8 @@ function ZoneInfoModal({zone,onClose}){
               return(<div key={b.id} style={{display:"flex",alignItems:"center",gap:8,marginBottom:4,padding:"5px 8px",borderRadius:7,background:"rgba(10,40,20,.4)",border:"1px solid #1a3a20"}}>
                   <span style={{fontSize:14}}>{b.icon}</span>
                   <div style={{flex:1}}>
-                    <div style={{fontSize:10,color:"#7ad8a0"}}>{b.name}</div>
-                    {bv&&<div style={{fontSize:8,color:"#3a7a54"}}>{"✓ "+sign+Math.round(bv*100)+"% sur ce terrain"}</div>}
+                    <div style={{fontSize:12,color:"#7ad8a0"}}>{b.name}</div>
+                    {bv&&<div style={{fontSize:11,color:"#3a7a54"}}>{"✓ "+sign+Math.round(bv*100)+"% sur ce terrain"}</div>}
                   </div>
                 </div>
               );
@@ -9268,41 +9269,41 @@ function BuildingInfoModal({bld,zone,lv,state,planet,onUpgrade,onClose}){
     bld.produces==="speed"?"x"+(lv+1)+" vitesse":"Niveau "+lv;
   const _rs1={position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9999,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",background:"rgba(0,5,15,.85)",backdropFilter:"blur(6px)",WebkitBackdropFilter:"blur(6px)"};
   return(<div onClick={onClose} style={_rs1}>
-      <div onClick={e=>e.stopPropagation()} style={{width:"min(340px,94vw)",margin:"4vh auto",background:"linear-gradient(160deg,#07101f,#0a1628)",border:"1px solid #1a3050",borderRadius:16,padding:20,fontFamily:"monospace",color:"#9abcd8",boxShadow:"0 0 40px rgba(0,20,80,.9)"}}>
+      <div className="ui-menu ui-sheet" onClick={e=>e.stopPropagation()} style={{width:"min(340px,94vw)",margin:"4vh auto",padding:20,fontFamily:"var(--gx-font)",color:"#9abcd8"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
           <div style={{display:"flex",alignItems:"center",gap:10}}>
-            <span style={{fontSize:28}}>{(BUILDINGS.find(b=>b.id===bld.id)&&BUILDINGS.find(b=>b.id===bld.id).icon)}</span>
+            <Emblem name="empire"/>
             <div>
               <div style={{fontSize:13,color:"#c8e0ff"}}>{bld.name}</div>
-              <div style={{fontSize:9,color:"#2a4a6a"}}>{(zone.terrain&&zone.terrain.icon)} {zone.name}</div>
+              <div style={{fontSize:11,color:"#a8c0da"}}>{(zone.terrain&&zone.terrain.icon)} {zone.name}</div>
             </div>
           </div>
-          <button onClick={onClose} style={{background:"transparent",border:"none",color:"#2a4060",cursor:"pointer",fontSize:18}}>✕</button>
+          <button onClick={onClose} style={{background:"transparent",border:"none",color:"#a8c0da",cursor:"pointer",fontSize:18}}>✕</button>
         </div>
-        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14,padding:"8px 12px",borderRadius:10,background:"rgba(10,25,60,.5)",border:"1px solid #0d2035"}}>
-          <div style={{fontSize:24,fontWeight:"bold",color:"#4a8adf",fontFamily:"'Share Tech Mono',monospace"}}>Niv.{lv}</div>
+        <div className="ui-card" style={{display:"flex",alignItems:"center",gap:10,marginBottom:14,padding:"8px 12px"}}>
+          <div style={{fontSize:24,fontWeight:"bold",color:"#4a8adf",fontFamily:"var(--gx-font)"}}>Niv.{lv}</div>
           <div>
-            <div style={{fontSize:11,color:bon>0?"#40c870":"#6a9ab8"}}>{prodInfo}{bon>0&&" ✓ bonus terrain"}</div>
-            {isBonus&&<div style={{fontSize:9,color:"#3a7a54",marginTop:2}}>+{Math.round((bon)*100)}% bonus actif</div>}
+            <div style={{fontSize:13,color:bon>0?"#40c870":"#6a9ab8"}}>{prodInfo}{bon>0&&" ✓ bonus terrain"}</div>
+            {isBonus&&<div style={{fontSize:11,color:"#3a7a54",marginTop:2}}>+{Math.round((bon)*100)}% bonus actif</div>}
           </div>
         </div>
-        <div style={{fontSize:9,color:"#1e3050",letterSpacing:1,marginBottom:8}}>AMÉLIORATION → NIV.{lv+1}</div>
-        <div style={{fontSize:10,color:bon>0?"#40c870":"#6a9ab8",marginBottom:8}}>
+        <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:8}}>AMÉLIORATION → NIV.{lv+1}</div>
+        <div style={{fontSize:12,color:bon>0?"#40c870":"#6a9ab8",marginBottom:8}}>
           {bld.produces==="metal"?"+"+fmt(prodH(lv+1,30,bon))+"/h":
            bld.produces==="crystal"?"+"+fmt(prodH(lv+1,20,bon))+"/h":
            bld.produces==="deut"?"+"+fmt(prodH(lv+1,10,bon))+"/h":
            bld.produces==="energy"?"E+"+fmt(eProd(lv+1,planet,state,state&&state.zones)):
            bld.produces==="speed"?"x"+(lv+2)+" vit":"Niv."+(lv+1)}
         </div>
-        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12,fontSize:10}}>
-          {cost.metal>0&&<span style={{color:state.resources.metal>=cost.metal?"#7090b8":"#803030"}}>⛏️ {fmt(cost.metal)}</span>}
-          {cost.crystal>0&&<span style={{color:state.resources.crystal>=cost.crystal?"#40a8c8":"#803030"}}>💎 {fmt(cost.crystal)}</span>}
-          {cost.deut>0&&<span style={{color:state.resources.deut>=cost.deut?"#40c890":"#803030"}}>⚗️ {fmt(cost.deut)}</span>}
-          <span style={{color:"#2a4060",marginLeft:"auto"}}>⏱ {fmtT(secs)}</span>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12,fontSize:12}}>
+          {cost.metal>0&&<span style={{color:state.resources.metal>=cost.metal?"#a8c0da":"#ffa999"}}>⛏️ {fmt(cost.metal)}</span>}
+          {cost.crystal>0&&<span style={{color:state.resources.crystal>=cost.crystal?"#40a8c8":"#ffa999"}}>💎 {fmt(cost.crystal)}</span>}
+          {cost.deut>0&&<span style={{color:state.resources.deut>=cost.deut?"#40c890":"#ffa999"}}>⚗️ {fmt(cost.deut)}</span>}
+          <span style={{color:"#a8c0da",marginLeft:"auto"}}>⏱ {fmtT(secs)}</span>
         </div>
-        {state.queue&&<div style={{fontSize:9,color:"#e08030",marginBottom:8,textAlign:"center"}}>⚠ File de construction occupée</div>}
+        {state.queue&&<div style={{fontSize:11,color:"#e08030",marginBottom:8,textAlign:"center"}}>⚠ File de construction occupée</div>}
         <button onClick={()=>{if(canUp){onUpgrade(bld,lv);onClose();}}} disabled={!canUp}
-          style={{width:"100%",padding:"9px 0",borderRadius:8,border:"none",cursor:canUp?"pointer":"not-allowed",background:canUp?"linear-gradient(135deg,#1a5080,#0d3060)":"#0a1828",color:canUp?"#88ccff":"#1e3050",fontSize:10,fontFamily:"'Share Tech Mono',monospace",letterSpacing:1}}>
+          style={{width:"100%",padding:"9px 0",borderRadius:8,border:"none",cursor:canUp?"pointer":"not-allowed",background:canUp?"linear-gradient(135deg,#1a5080,#0d3060)":"#0a1828",color:canUp?"#88ccff":"#a8c0da",fontSize:12,fontFamily:"var(--gx-font)",letterSpacing:0.35}}>
           {state.queue?"FILE OCCUPÉE":!canAfford(state.resources,cost)?"RESSOURCES INSUFFISANTES":"⬆ AMÉLIORER"}
         </button>
       </div>
@@ -9373,30 +9374,30 @@ function LockedCosmeticModal({item,onClose}){
   const display=getCosmeticDisplay(item.category,item.itemId);
   const categoryColors={color:"#d4a850",banner:"#9370db",content:"#4a9adf",background:"#50c878",border:"#e8749e",effect:"#4abfbf"};
   const accent=categoryColors[item.category]||"#9abcd8";
-  return(<div onClick={onClose} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:900,background:"rgba(0,5,15,0.9)",backdropFilter:"blur(8px)",display:"flex",alignItems:"center",justifyContent:"center",padding:20,fontFamily:"monospace"}}>
-    <div onClick={e=>e.stopPropagation()} style={{width:320,maxWidth:"100%",background:"linear-gradient(160deg,#0a101e,#12182a)",border:"1px solid "+accent+"66",borderRadius:12,padding:22,color:"#9abcd8",boxShadow:"0 0 40px "+accent+"44"}}>
+  return(<div onClick={onClose} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:900,background:"rgba(0,5,15,0.9)",backdropFilter:"blur(8px)",display:"flex",alignItems:"center",justifyContent:"center",padding:20,fontFamily:"var(--gx-font)"}}>
+    <div className="ui-menu ui-sheet" onClick={e=>e.stopPropagation()} style={{width:320,maxWidth:"100%",padding:22,color:"#9abcd8"}}>
       <div style={{textAlign:"center",marginBottom:14}}>
         <div style={{fontSize:42,marginBottom:8}}>{"🔒"}</div>
-        <div style={{fontSize:10,color:accent,letterSpacing:2,fontWeight:"bold"}}>COSMÉTIQUE VERROUILLÉ</div>
+        <div style={{fontSize:12,color:accent,letterSpacing:0.35,fontWeight:"bold"}}>COSMÉTIQUE VERROUILLÉ</div>
       </div>
       {display&&(
-        <div style={{textAlign:"center",marginBottom:14,padding:"10px 12px",borderRadius:8,background:"rgba(8,16,30,0.6)",border:"1px solid #1a3050"}}>
-          <div style={{fontSize:8,color:"#5a7aa0",letterSpacing:1.5,marginBottom:4}}>{(display&&display.typeLabel?display.typeLabel:"?").toUpperCase()}</div>
+        <div className="ui-card" style={{textAlign:"center",marginBottom:14,padding:"10px 12px"}}>
+          <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:4}}>{(display&&display.typeLabel?display.typeLabel:"?").toUpperCase()}</div>
           <div style={{fontSize:14,color:"#c8e0ff",fontWeight:"bold"}}>{(display.display?display.display+" ":"")+display.name}</div>
         </div>
       )}
       {mission?(
-        <div style={{padding:"12px 14px",borderRadius:8,background:"rgba(20,40,80,0.3)",border:"1px solid "+accent+"44",marginBottom:14}}>
-          <div style={{fontSize:8,color:accent,letterSpacing:1.5,marginBottom:5}}>{"🎯 COMMENT DÉBLOQUER"}</div>
+        <div className="ui-card" style={{padding:"12px 14px",marginBottom:14}}>
+          <div style={{fontSize:11,color:accent,letterSpacing:0.35,marginBottom:5}}>{"🎯 COMMENT DÉBLOQUER"}</div>
           <div style={{fontSize:12,color:"#c8e0ff",fontWeight:"bold",marginBottom:4}}>{mission.icon+" "+mission.title}</div>
-          <div style={{fontSize:10,color:"#8aa8cc",lineHeight:1.5}}>{mission.desc}</div>
+          <div style={{fontSize:12,color:"#8aa8cc",lineHeight:1.5}}>{mission.desc}</div>
         </div>
       ):(
-        <div style={{padding:"10px 12px",borderRadius:8,background:"rgba(60,30,30,0.3)",border:"1px solid #603030",marginBottom:14,fontSize:10,color:"#caa0a0",textAlign:"center"}}>
+        <div style={{padding:"10px 12px",borderRadius:8,background:"rgba(60,30,30,0.3)",border:"1px solid #603030",marginBottom:14,fontSize:12,color:"#caa0a0",textAlign:"center"}}>
           {"Ce cosmétique n'est actuellement lié à aucune mission."}
         </div>
       )}
-      <button onClick={onClose} style={{width:"100%",padding:"10px 16px",borderRadius:6,background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#c8e0ff",fontSize:10,cursor:"pointer",fontFamily:"monospace",letterSpacing:2,fontWeight:"bold"}}>{"FERMER"}</button>
+      <button onClick={onClose} style={{width:"100%",padding:"10px 16px",borderRadius:6,background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#c8e0ff",fontSize:12,cursor:"pointer",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"FERMER"}</button>
     </div>
   </div>);
 }
@@ -9420,81 +9421,79 @@ function EmpireModal({userId,planets,natalIdx,activePlanetIdx,onSwitch,onClose,i
   const currentActive=activePlanetIdx===null?natalIdx:activePlanetIdx;
   return(
     inline?(
-      <div style={{flex:1,display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden",paddingTop:8,paddingBottom:0}}>
+      <div className="ui-menu" style={{flex:1,display:"flex",flexDirection:"column",fontFamily:"var(--gx-font)",overflow:"hidden",paddingTop:8,paddingBottom:0}}>
         <div className="gx-in" ref={colonyList} onScroll={e=>{if(offset)offset.current=e.currentTarget.scrollTop;onScroll?.(e);}} style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"10px 12px 18px"}}>
-          <div style={{fontSize:11,color:"#c8e0ff",fontFamily:"monospace",letterSpacing:2,fontWeight:"bold",marginBottom:4,padding:"0 4px"}}>{"🏛️ MON EMPIRE"}</div>
-          <div style={{fontSize:9,color:"#6a8ab0",fontFamily:"monospace",marginBottom:10,padding:"0 4px"}}>{items.length+" / "+(maxCol+1)+" planète"+(items.length>1?"s":"")+" · QG Niv "+qgLv}</div>
+          <div className="ui-label">Mon empire</div>
+          <div style={{fontSize:11,color:"#a8c0da",fontFamily:"var(--gx-font)",marginBottom:10,padding:"0 4px"}}>{items.length+" / "+(maxCol+1)+" planète"+(items.length>1?"s":"")+" · QG Niv "+qgLv}</div>
           {items.map(it=>{
-            const[c]=gc(it.planet.type);
             const isActive=it.idx===currentActive;
             const res=(it.state&&it.state.resources)||{};
             const bCount=it.state&&it.state.buildings?Object.values(it.state.buildings).filter(v=>v>0).length:0;
             return(
-              <div key={it.idx} onClick={()=>{if(!isActive){onSwitch(it.isNatal?null:it.idx);onClose&&onClose();}}} style={{padding:"10px 12px",marginBottom:6,borderRadius:7,border:"1px solid "+(isActive?"#d4a850":"#1a3050"),background:isActive?"linear-gradient(135deg,rgba(100,70,20,0.3),rgba(60,40,10,0.4))":"rgba(8,16,30,0.7)",cursor:isActive?"default":"pointer",display:"flex",alignItems:"center",gap:10}}>
-                <div style={{width:12,height:12,borderRadius:"50%",background:c,flexShrink:0,boxShadow:"0 0 6px "+c+"88"}}/>
+              <div className="ui-card" data-current={isActive} key={it.idx} onClick={()=>{if(!isActive){onSwitch(it.isNatal?null:it.idx);onClose&&onClose();}}} style={{padding:"10px 12px",marginBottom:6,cursor:isActive?"default":"pointer",display:"flex",alignItems:"center",gap:10}}>
+                <MiniWorld planet={it.planet} generate={genMiniTexture}/>
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
-                    <span style={{fontSize:11,color:isActive?"#ffd080":"#c8e0ff",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold"}}>{(it.state&&it.state.planetName)||it.planet.name}</span>
-                    {it.isNatal&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:"rgba(255,215,0,0.2)",border:"1px solid rgba(255,215,0,0.4)",color:"#ffd080",letterSpacing:1,fontWeight:"bold"}}>{"NATALE"}</span>}
-                    {!it.isNatal&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:"rgba(100,180,240,0.2)",border:"1px solid rgba(100,180,240,0.4)",color:"#aaccee",letterSpacing:1,fontWeight:"bold"}}>{"COLONIE"}</span>}
-                    {isActive&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:"rgba(212,168,80,0.25)",border:"1px solid rgba(212,168,80,0.5)",color:"#ffd080",letterSpacing:1,fontWeight:"bold"}}>{"★ ACTIVE"}</span>}
+                    <span style={{fontSize:13,color:isActive?"#ffd080":"#c8e0ff",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{(it.state&&it.state.planetName)||it.planet.name}</span>
+                    {it.isNatal&&<span style={{fontSize:11,padding:"1px 5px",borderRadius:3,background:"rgba(255,215,0,0.2)",border:"1px solid rgba(255,215,0,0.4)",color:"#ffd080",letterSpacing:0.35,fontWeight:"bold"}}>{"NATALE"}</span>}
+                    {!it.isNatal&&<span style={{fontSize:11,padding:"1px 5px",borderRadius:3,background:"rgba(100,180,240,0.2)",border:"1px solid rgba(100,180,240,0.4)",color:"#aaccee",letterSpacing:0.35,fontWeight:"bold"}}>{"COLONIE"}</span>}
+                    {isActive&&<span style={{fontSize:11,padding:"1px 5px",borderRadius:3,background:"rgba(212,168,80,0.25)",border:"1px solid rgba(212,168,80,0.5)",color:"#ffd080",letterSpacing:0.35,fontWeight:"bold"}}>{"★ ACTIVE"}</span>}
                   </div>
-                  <div style={{fontSize:8,color:"#6a8ab0",fontFamily:"monospace",marginTop:3}}>{it.planet.type+" · "+bCount+" bât."}</div>
-                  <div style={{fontSize:8,color:"#88a0c0",fontFamily:"monospace",marginTop:2}}>{"⛏️ "+fmt(Math.floor(res.metal||0))+" · 💎 "+fmt(Math.floor(res.crystal||0))+" · ⚗️ "+fmt(Math.floor(res.deut||0))}</div>
+                  <div style={{fontSize:11,color:"#a8c0da",fontFamily:"var(--gx-font)",marginTop:3}}>{it.planet.type+" · "+bCount+" bât."}</div>
+                  <div style={{fontSize:11,color:"#88a0c0",fontFamily:"var(--gx-font)",marginTop:2}}>{"⛏️ "+fmt(Math.floor(res.metal||0))+" · 💎 "+fmt(Math.floor(res.crystal||0))+" · ⚗️ "+fmt(Math.floor(res.deut||0))}</div>
                 </div>
-                {!isActive&&<div style={{fontSize:10,color:"#5a7aa0",fontFamily:"monospace",letterSpacing:1}}>{"GÉRER →"}</div>}
+                {!isActive&&<div style={{fontSize:12,color:"#a8c0da",fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{"GÉRER →"}</div>}
               </div>
             );
           })}
           {empire.length<maxCol?(
-            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(30,50,90,0.25)",border:"1px dashed #2a4060",borderRadius:6,fontSize:9,color:"#7a9ac0",textAlign:"center",fontFamily:"monospace"}}>{"🌱 "+(maxCol-empire.length)+" emplacement"+(maxCol-empire.length>1?"s":"")+" de colonie disponible"+(maxCol-empire.length>1?"s":"")}</div>
+            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(30,50,90,0.25)",border:"1px dashed #2a4060",borderRadius:6,fontSize:11,color:"#a8c0da",textAlign:"center",fontFamily:"var(--gx-font)"}}>{"🌱 "+(maxCol-empire.length)+" emplacement"+(maxCol-empire.length>1?"s":"")+" de colonie disponible"+(maxCol-empire.length>1?"s":"")}</div>
           ):maxCol>0?(
-            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(50,40,20,0.3)",border:"1px dashed #604a20",borderRadius:6,fontSize:9,color:"#b89858",textAlign:"center",fontFamily:"monospace"}}>{"🏆 Limite atteinte · Monte ton QG pour en débloquer plus"}</div>
+            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(50,40,20,0.3)",border:"1px dashed #604a20",borderRadius:6,fontSize:11,color:"#b89858",textAlign:"center",fontFamily:"var(--gx-font)"}}>{"🏆 Limite atteinte · Monte ton QG pour en débloquer plus"}</div>
           ):(
-            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(50,30,30,0.3)",border:"1px dashed #604040",borderRadius:6,fontSize:9,color:"#c88080",textAlign:"center",fontFamily:"monospace"}}>{"🔒 QG Niv 5 requis pour coloniser"}</div>
+            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(50,30,30,0.3)",border:"1px dashed #604040",borderRadius:6,fontSize:11,color:"#c88080",textAlign:"center",fontFamily:"var(--gx-font)"}}>{"🔒 QG Niv 5 requis pour coloniser"}</div>
           )}
         </div>
       </div>
     ):(
     <div style={{position:"fixed",inset:0,background:"rgba(0,5,15,0.92)",zIndex:400,display:"flex",alignItems:"center",justifyContent:"center",padding:16}} onClick={onClose}>
-      <div onClick={e=>e.stopPropagation()} style={{width:"min(520px,100%)",maxHeight:"90vh",overflowY:"auto",WebkitOverflowScrolling:"touch",background:"linear-gradient(180deg,rgba(10,20,40,0.98),rgba(6,14,28,0.98))",border:"1px solid #1a3a60",borderRadius:10,boxShadow:"0 0 40px rgba(30,80,160,0.3)"}}>
+      <div className="ui-menu ui-sheet" onClick={e=>e.stopPropagation()} style={{width:"min(520px,100%)",maxHeight:"90vh",overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
         <div style={{padding:"14px 16px",borderBottom:"1px solid #0d2035",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
           <div>
-            <div style={{fontSize:13,color:"#c8e0ff",fontFamily:"monospace",letterSpacing:2,fontWeight:"bold"}}>{"🏛️ MON EMPIRE"}</div>
-            <div style={{fontSize:9,color:"#6a8ab0",fontFamily:"monospace",marginTop:2}}>{items.length+" / "+(maxCol+1)+" planète"+(items.length>1?"s":"")+" · QG Niv "+qgLv}</div>
+            <div style={{fontSize:13,color:"#c8e0ff",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"🏛️ MON EMPIRE"}</div>
+            <div style={{fontSize:11,color:"#a8c0da",fontFamily:"var(--gx-font)",marginTop:2}}>{items.length+" / "+(maxCol+1)+" planète"+(items.length>1?"s":"")+" · QG Niv "+qgLv}</div>
           </div>
-          <button onClick={onClose} style={{background:"rgba(0,0,0,0.4)",border:"1px solid rgba(255,255,255,0.3)",color:"#fff",cursor:"pointer",fontSize:11,padding:"4px 10px",borderRadius:4,fontFamily:"monospace",letterSpacing:2}}>{"FERMER ×"}</button>
+          <button onClick={onClose} style={{background:"rgba(0,0,0,0.4)",border:"1px solid rgba(255,255,255,0.3)",color:"#fff",cursor:"pointer",fontSize:13,padding:"4px 10px",borderRadius:4,fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{"FERMER ×"}</button>
         </div>
         <div style={{padding:"10px 12px"}}>
           {items.map(it=>{
-            const[c]=gc(it.planet.type);
             const isActive=it.idx===currentActive;
             const res=(it.state&&it.state.resources)||{};
             const bCount=it.state&&it.state.buildings?Object.values(it.state.buildings).filter(v=>v>0).length:0;
             return(
-              <div key={it.idx} onClick={()=>{if(!isActive){onSwitch(it.isNatal?null:it.idx);onClose();}}} style={{padding:"10px 12px",marginBottom:6,borderRadius:7,border:"1px solid "+(isActive?"#d4a850":"#1a3050"),background:isActive?"linear-gradient(135deg,rgba(100,70,20,0.3),rgba(60,40,10,0.4))":"rgba(8,16,30,0.7)",cursor:isActive?"default":"pointer",display:"flex",alignItems:"center",gap:10}}>
-                <div style={{width:12,height:12,borderRadius:"50%",background:c,flexShrink:0,boxShadow:"0 0 6px "+c+"88"}}/>
+              <div className="ui-card" data-current={isActive} key={it.idx} onClick={()=>{if(!isActive){onSwitch(it.isNatal?null:it.idx);onClose();}}} style={{padding:"10px 12px",marginBottom:6,cursor:isActive?"default":"pointer",display:"flex",alignItems:"center",gap:10}}>
+                <MiniWorld planet={it.planet} generate={genMiniTexture}/>
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
-                    <span style={{fontSize:11,color:isActive?"#ffd080":"#c8e0ff",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold"}}>{(it.state&&it.state.planetName)||it.planet.name}</span>
-                    {it.isNatal&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:"rgba(255,215,0,0.2)",border:"1px solid rgba(255,215,0,0.4)",color:"#ffd080",letterSpacing:1,fontWeight:"bold"}}>{"NATALE"}</span>}
-                    {!it.isNatal&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:"rgba(100,180,240,0.2)",border:"1px solid rgba(100,180,240,0.4)",color:"#aaccee",letterSpacing:1,fontWeight:"bold"}}>{"COLONIE"}</span>}
-                    {isActive&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:"rgba(212,168,80,0.25)",border:"1px solid rgba(212,168,80,0.5)",color:"#ffd080",letterSpacing:1,fontWeight:"bold"}}>{"★ ACTIVE"}</span>}
+                    <span style={{fontSize:13,color:isActive?"#ffd080":"#c8e0ff",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{(it.state&&it.state.planetName)||it.planet.name}</span>
+                    {it.isNatal&&<span style={{fontSize:11,padding:"1px 5px",borderRadius:3,background:"rgba(255,215,0,0.2)",border:"1px solid rgba(255,215,0,0.4)",color:"#ffd080",letterSpacing:0.35,fontWeight:"bold"}}>{"NATALE"}</span>}
+                    {!it.isNatal&&<span style={{fontSize:11,padding:"1px 5px",borderRadius:3,background:"rgba(100,180,240,0.2)",border:"1px solid rgba(100,180,240,0.4)",color:"#aaccee",letterSpacing:0.35,fontWeight:"bold"}}>{"COLONIE"}</span>}
+                    {isActive&&<span style={{fontSize:11,padding:"1px 5px",borderRadius:3,background:"rgba(212,168,80,0.25)",border:"1px solid rgba(212,168,80,0.5)",color:"#ffd080",letterSpacing:0.35,fontWeight:"bold"}}>{"★ ACTIVE"}</span>}
                   </div>
-                  <div style={{fontSize:8,color:"#6a8ab0",fontFamily:"monospace",marginTop:3}}>{it.planet.type+" · "+bCount+" bât."}</div>
-                  <div style={{fontSize:8,color:"#88a0c0",fontFamily:"monospace",marginTop:2}}>{"⛏️ "+fmt(Math.floor(res.metal||0))+" · 💎 "+fmt(Math.floor(res.crystal||0))+" · ⚗️ "+fmt(Math.floor(res.deut||0))}</div>
+                  <div style={{fontSize:11,color:"#a8c0da",fontFamily:"var(--gx-font)",marginTop:3}}>{it.planet.type+" · "+bCount+" bât."}</div>
+                  <div style={{fontSize:11,color:"#88a0c0",fontFamily:"var(--gx-font)",marginTop:2}}>{"⛏️ "+fmt(Math.floor(res.metal||0))+" · 💎 "+fmt(Math.floor(res.crystal||0))+" · ⚗️ "+fmt(Math.floor(res.deut||0))}</div>
                 </div>
-                {!isActive&&<div style={{fontSize:10,color:"#5a7aa0",fontFamily:"monospace",letterSpacing:1}}>{"GÉRER →"}</div>}
+                {!isActive&&<div style={{fontSize:12,color:"#a8c0da",fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{"GÉRER →"}</div>}
               </div>
             );
           })}
           {/* Hint for expansion */}
           {empire.length<maxCol?(
-            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(30,50,90,0.25)",border:"1px dashed #2a4060",borderRadius:6,fontSize:9,color:"#7a9ac0",textAlign:"center",fontFamily:"monospace"}}>{"🌱 "+(maxCol-empire.length)+" emplacement"+(maxCol-empire.length>1?"s":"")+" de colonie disponible"+(maxCol-empire.length>1?"s":"")}</div>
+            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(30,50,90,0.25)",border:"1px dashed #2a4060",borderRadius:6,fontSize:11,color:"#a8c0da",textAlign:"center",fontFamily:"var(--gx-font)"}}>{"🌱 "+(maxCol-empire.length)+" emplacement"+(maxCol-empire.length>1?"s":"")+" de colonie disponible"+(maxCol-empire.length>1?"s":"")}</div>
           ):maxCol>0?(
-            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(50,40,20,0.3)",border:"1px dashed #604a20",borderRadius:6,fontSize:9,color:"#b89858",textAlign:"center",fontFamily:"monospace"}}>{"🏆 Limite atteinte · Monte ton QG pour en débloquer plus"}</div>
+            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(50,40,20,0.3)",border:"1px dashed #604a20",borderRadius:6,fontSize:11,color:"#b89858",textAlign:"center",fontFamily:"var(--gx-font)"}}>{"🏆 Limite atteinte · Monte ton QG pour en débloquer plus"}</div>
           ):(
-            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(50,30,30,0.3)",border:"1px dashed #604040",borderRadius:6,fontSize:9,color:"#c88080",textAlign:"center",fontFamily:"monospace"}}>{"🔒 QG Niv 5 requis pour coloniser"}</div>
+            <div style={{marginTop:10,padding:"8px 12px",background:"rgba(50,30,30,0.3)",border:"1px dashed #604040",borderRadius:6,fontSize:11,color:"#c88080",textAlign:"center",fontFamily:"var(--gx-font)"}}>{"🔒 QG Niv 5 requis pour coloniser"}</div>
           )}
         </div>
       </div>
@@ -9539,7 +9538,7 @@ function ProfileModal({user,state,planets,idx,lp,onStateChange,onClose}){
     unlockInfo={(item,close)=><LockedCosmeticModal item={item} onClose={close}/>}/>;
 }
 
-function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
+function MissionsModal({planet,state,onClaim,onClose,inline,onScroll,memory}){
   const localMemory=useRef({});
   const history=memory||localMemory.current;
   const missionList=useRef(null);
@@ -9588,17 +9587,17 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
     {id:"done",icon:"ranking",label:"Terminées",count:claimedCountForTab},
   ];
   useLayoutEffect(()=>{missionList.current.scrollTop=history[activeTab]||0;},[activeTab,history]);
-  return(<div style={inline?{flex:1,display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden",paddingTop:0,paddingBottom:0,background:"transparent"}:{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:600,background:"rgba(0,5,15,0.92)",backdropFilter:"blur(10px)",display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden"}}>
+  return(<div className="ui-menu ui-journal" style={inline?{flex:1,display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden",paddingTop:0,paddingBottom:0,background:"transparent"}:{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:600,background:"rgba(0,5,15,0.92)",backdropFilter:"blur(10px)",display:"flex",flexDirection:"column",fontFamily:"monospace",overflow:"hidden"}}>
     {/* Header */}
     {!inline&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 18px",borderBottom:"1px solid #1a4060",background:"rgba(8,16,30,0.9)"}}>
       <div style={{display:"flex",alignItems:"center",gap:12}}>
         <span style={{fontSize:18}}>📋</span>
         <div>
-          <div style={{fontSize:13,color:"#c8e0ff",fontWeight:"bold",letterSpacing:2}}>MISSIONS</div>
-          <div style={{fontSize:8,color:"#6a8ab0",letterSpacing:1.5,marginTop:2}}>{"// "+claimedCount+"/"+totalCount+" complétées"+(readyCount>0?" · "+readyCount+" à réclamer !":"")}</div>
+          <div style={{fontSize:13,color:"#c8e0ff",fontWeight:"bold",letterSpacing:0.35}}>MISSIONS</div>
+          <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginTop:2}}>{"// "+claimedCount+"/"+totalCount+" complétées"+(readyCount>0?" · "+readyCount+" à réclamer !":"")}</div>
         </div>
       </div>
-      <button onClick={onClose} style={{background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#9abcd8",cursor:"pointer",fontSize:11,padding:"6px 14px",borderRadius:4,fontFamily:"monospace",letterSpacing:2}}>{"FERMER ×"}</button>
+      <button onClick={onClose} style={{background:"rgba(20,40,80,0.6)",border:"1px solid #1a4060",color:"#9abcd8",cursor:"pointer",fontSize:13,padding:"6px 14px",borderRadius:4,fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{"FERMER ×"}</button>
     </div>}
     <div className="gx-tabs gx-mission-tabs">
       {TABS.map(t=><button key={t.id} disabled={t.locked} aria-pressed={t.id===activeTab}
@@ -9607,6 +9606,13 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
         {!!(t.ready||t.count)&&<b>{t.ready||t.count}</b>}
       </button>)}
     </div>
+    <div className="ui-log">
+      <Horizon planet={planet}>
+        <small>{state.planetName||planet.name}</small>
+        <strong>Missions</strong>
+        <span>{claimedCountForTab} / {totalCount} terminées</span>
+        <progress aria-label="Missions terminées" value={claimedCountForTab} max={totalCount}/>
+      </Horizon>
     <div className="gx-in gx-missions" key={activeTab} ref={missionList}
       onScroll={e=>{history[activeTab]=e.currentTarget.scrollTop;onScroll?.(e);}}>
       {/* Branch bonus banner — shown only on the Specialty tab */}
@@ -9614,12 +9620,12 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
         const bb=getBranchBonus(state);
         if(!bb)return null;
         return(
-          <div style={{maxWidth:600,margin:"0 auto 14px",padding:"10px 14px",borderRadius:8,background:"linear-gradient(160deg,"+bb.color+"22,"+bb.color+"11)",border:"1px solid "+bb.color+"66",boxShadow:"0 0 14px "+bb.color+"22"}}>
+          <div className="ui-card" style={{maxWidth:600,margin:"0 auto 14px",padding:"10px 14px"}}>
             <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:4}}>
               <span style={{fontSize:22}}>{bb.icon}</span>
               <div style={{flex:1}}>
-                <div style={{fontSize:10,color:bb.color,fontFamily:"monospace",letterSpacing:2,fontWeight:"bold"}}>{"SPÉCIALISATION : "+(bb&&bb.name?bb.name:"?").toUpperCase()}</div>
-                <div style={{fontSize:9,color:"#8aa8cc",marginTop:2,letterSpacing:0.5}}>{bb.desc}</div>
+                <div style={{fontSize:12,color:bb.color,fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"SPÉCIALISATION : "+(bb&&bb.name?bb.name:"?").toUpperCase()}</div>
+                <div style={{fontSize:11,color:"#8aa8cc",marginTop:2,letterSpacing:0.5}}>{bb.desc}</div>
               </div>
             </div>
           </div>
@@ -9627,84 +9633,63 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
       })()}
       {/* Tab-specific empty states */}
       {activeTab==="daily"&&(
-        <div style={{textAlign:"center",padding:"40px 20px",color:"#7a9ac0",fontFamily:"monospace",maxWidth:500,margin:"0 auto"}}>
-          <div style={{fontSize:42,marginBottom:14}}>🗓️</div>
-          <div style={{fontSize:13,letterSpacing:2,marginBottom:8,color:"#c8e0ff",fontWeight:"bold"}}>BIENTÔT DISPONIBLE</div>
-          <div style={{fontSize:10,color:"#6a8ab0",letterSpacing:1,lineHeight:1.6}}>
+        <div style={{textAlign:"center",padding:"40px 20px",color:"#a8c0da",fontFamily:"var(--gx-font)",maxWidth:500,margin:"0 auto"}}>
+            <Emblem name="calendar"/>
+          <div style={{fontSize:13,letterSpacing:0.35,marginBottom:8,color:"#c8e0ff",fontWeight:"bold"}}>BIENTÔT DISPONIBLE</div>
+          <div style={{fontSize:12,color:"#a8c0da",letterSpacing:0.35,lineHeight:1.6}}>
             {"Des missions quotidiennes et hebdomadaires arriveront prochainement pour récompenser ta connexion régulière."}
           </div>
         </div>
       )}
       {activeTab==="branch"&&!hasBranchChosen&&(
-        <div style={{textAlign:"center",padding:"40px 20px",color:"#7a9ac0",fontFamily:"monospace",maxWidth:500,margin:"0 auto"}}>
-          <div style={{fontSize:42,marginBottom:14}}>🔒</div>
-          <div style={{fontSize:13,letterSpacing:2,marginBottom:8,color:"#c8e0ff",fontWeight:"bold"}}>SPÉCIALITÉ VERROUILLÉE</div>
-          <div style={{fontSize:10,color:"#6a8ab0",letterSpacing:1,lineHeight:1.6}}>
+        <div style={{textAlign:"center",padding:"40px 20px",color:"#a8c0da",fontFamily:"var(--gx-font)",maxWidth:500,margin:"0 auto"}}>
+            <Emblem name="lock"/>
+          <div style={{fontSize:13,letterSpacing:0.35,marginBottom:8,color:"#c8e0ff",fontWeight:"bold"}}>SPÉCIALITÉ VERROUILLÉE</div>
+          <div style={{fontSize:12,color:"#a8c0da",letterSpacing:0.35,lineHeight:1.6}}>
             {"Complète les missions classiques pour débloquer ton choix de spécialisation (Économique, Militaire ou Exploration)."}
           </div>
         </div>
       )}
       {activeTab!=="daily"&&activeTab!=="done"&&!(activeTab==="branch"&&!hasBranchChosen)&&active.length===0?(
-        <div style={{textAlign:"center",padding:"40px 20px",color:"#7a9ac0",fontFamily:"monospace"}}>
-          <div style={{fontSize:36,marginBottom:12}}>🏆</div>
-          <div style={{fontSize:14,letterSpacing:2,marginBottom:6,color:"#c8e0ff"}}>{activeTab==="branch"?"BRANCHE TERMINÉE":"TOUTES LES MISSIONS COMPLÉTÉES"}</div>
-          <div style={{fontSize:10,color:"#6a8ab0",letterSpacing:1}}>De nouvelles missions arriveront bientôt.</div>
+        <div style={{textAlign:"center",padding:"40px 20px",color:"#a8c0da",fontFamily:"var(--gx-font)"}}>
+            <Emblem name="ranking"/>
+          <div style={{fontSize:14,letterSpacing:0.35,marginBottom:6,color:"#c8e0ff"}}>{activeTab==="branch"?"BRANCHE TERMINÉE":"TOUTES LES MISSIONS COMPLÉTÉES"}</div>
+          <div style={{fontSize:12,color:"#a8c0da",letterSpacing:0.35}}>De nouvelles missions arriveront bientôt.</div>
         </div>
       ):(activeTab!=="daily"&&activeTab!=="done"&&!(activeTab==="branch"&&!hasBranchChosen)&&(
-        <div style={{display:"flex",flexDirection:"column",gap:10,maxWidth:600,margin:"0 auto"}}>
+        <div className="ui-tasks" style={{display:"flex",flexDirection:"column",gap:10,maxWidth:600,margin:"0 auto"}}>
           {active.map((m,i)=>{
             const locked=!!m._locked;
             const ready=!locked&&m.check(state);
             if(locked){
               return(
-                <div key={m.id} onClick={()=>setLockedInfo(m)} style={{
-                  position:"relative",
-                  padding:"14px 14px 12px",
-                  background:"linear-gradient(160deg,rgba(60,20,20,0.5),rgba(30,10,10,0.65))",
-                  border:"1px solid rgba(180,60,60,0.55)",
-                  borderRadius:8,
-                  cursor:"pointer",
-                  opacity:0.75,
-                  fontFamily:"var(--gx-font)"
-                }}>
-                  <div style={{position:"absolute",top:-8,right:10,fontSize:8,background:"rgba(120,30,30,0.9)",color:"#ffdcdc",padding:"3px 10px",borderRadius:3,fontWeight:"bold",letterSpacing:1.5,border:"1px solid rgba(180,60,60,0.6)"}}>{"🔒 VERROUILLÉE"}</div>
-                  <div style={{display:"flex",alignItems:"flex-start",gap:12,marginBottom:8}}>
-                    <span style={{fontSize:28,filter:"grayscale(0.6) brightness(0.7)"}}>{m.icon}</span>
+                <button className="ui-task locked" key={m.id} onClick={()=>setLockedInfo(m)}>
+                  <span className="ui-tag"><Icon name="lock" size={12}/> Prérequis</span>
+                  <div className="ui-brief">
+                    <MissionMark mission={m}/>
                     <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:12,color:"#d8a8a8",fontWeight:"bold",letterSpacing:1.5,marginBottom:4}}>{(m&&m.title?m.title:"?").toUpperCase()}</div>
-                      <div style={{fontSize:10,color:"#a88888",lineHeight:1.5}}>{m.desc}</div>
+                      <div className="ui-title">{m.title}</div>
+                      <div>{m.desc}</div>
                     </div>
                   </div>
-                  <div style={{paddingTop:8,borderTop:"1px dashed rgba(180,80,80,0.3)",fontSize:9,color:"#c08080",fontStyle:"italic",letterSpacing:0.5,textAlign:"center"}}>{"Touchez pour voir les prérequis"}</div>
-                </div>
+                </button>
               );
             }
             return(
-              <div key={m.id} style={{
-                position:"relative",
-                padding:"14px 14px 12px",
-                background:ready?"linear-gradient(160deg,rgba(30,70,40,0.6),rgba(15,45,25,0.7))":"linear-gradient(160deg,rgba(15,30,55,0.7),rgba(10,20,40,0.85))",
-                border:"1px solid "+(ready?"#44aa66":"rgba(40,80,130,0.4)"),
-                borderRadius:8,
-                boxShadow:ready?"0 0 18px rgba(68,170,102,0.35)":"none",
-                fontFamily:"var(--gx-font)"
-              }}>
-                {ready&&<div style={{position:"absolute",top:-8,right:10,fontSize:8,background:"#44aa66",color:"#fff",padding:"3px 10px",borderRadius:3,fontWeight:"bold",letterSpacing:1.5,boxShadow:"0 0 8px rgba(68,170,102,0.6)"}}>★ PRÊT À RÉCLAMER</div>}
-                <div style={{display:"flex",alignItems:"flex-start",gap:12,marginBottom:10}}>
-                  <span style={{fontSize:28,filter:ready?"drop-shadow(0 0 8px rgba(100,220,140,0.5))":"drop-shadow(0 0 4px rgba(60,120,180,0.3))"}}>{m.icon}</span>
+              <div className="ui-task" data-ready={ready} key={m.id}>
+                {ready&&<span className="ui-tag">Récompense disponible</span>}
+                <div className="ui-brief">
+                  <MissionMark mission={m}/>
                   <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:12,color:ready?"#b0ffc0":"#c8e0ff",fontWeight:"bold",letterSpacing:1.5,marginBottom:4}}>{(m&&m.title?m.title:"?").toUpperCase()}</div>
-                    <div style={{fontSize:12,color:"#a6bfda",lineHeight:1.4}}>{m.desc}</div>
+                    <div className="ui-title">{m.title}</div>
+                    <div>{m.desc}</div>
                   </div>
                 </div>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",paddingTop:8,borderTop:"1px dashed rgba(60,100,150,0.3)",gap:8,flexWrap:"wrap"}}>
-                  <div style={{display:"flex",gap:10,fontSize:10,flexWrap:"wrap",alignItems:"center"}}>
-                    <span style={{color:"#6a8ab0",fontFamily:"monospace",letterSpacing:1.5,fontSize:8}}>RÉCOMPENSE :</span>
-                    {m.reward.metal>0&&<span style={{color:"#c8e0ff",fontFamily:"'Share Tech Mono',monospace",fontWeight:"bold"}}>⛏ {m.reward.metal}</span>}
-                    {m.reward.crystal>0&&<span style={{color:"#7adfe8",fontFamily:"'Share Tech Mono',monospace",fontWeight:"bold"}}>💎 {m.reward.crystal}</span>}
-                    {m.reward.deut>0&&<span style={{color:"#9adda0",fontFamily:"'Share Tech Mono',monospace",fontWeight:"bold"}}>⚗ {m.reward.deut}</span>}
-                    {m.reward.title&&<span style={{color:"#ffd700",fontFamily:"monospace",fontSize:9,letterSpacing:1,padding:"1px 6px",background:"rgba(120,90,20,0.3)",border:"1px solid rgba(180,140,40,0.5)",borderRadius:3}}>{"🏆 "+m.reward.title}</span>}
-                    {(()=>{const u=COSMETIC_UNLOCKS[m.id];if(!u)return null;const d=getCosmeticDisplay(u.category,u.itemId);if(!d)return null;return(<span style={{color:"#dca0ff",fontFamily:"monospace",fontSize:9,letterSpacing:1,padding:"1px 6px",background:"rgba(90,60,140,0.3)",border:"1px solid rgba(150,100,220,0.5)",borderRadius:3}}>{"🎨 "+d.typeLabel+": "+d.name}</span>);})()}
+                <div className="ui-reward">
+                  <div>
+                    {['metal','crystal','deut'].map(k=>m.reward[k]>0&&<span key={k} title={resources[k]}><Icon size={16} name={k}/>{fmt(m.reward[k])}</span>)}
+                    {m.reward.title&&<span><Icon name="ranking" size={14}/>{m.reward.title}</span>}
+                    {(()=>{const u=COSMETIC_UNLOCKS[m.id];if(!u)return null;const d=getCosmeticDisplay(u.category,u.itemId);if(!d)return null;return(<span style={{color:"#dca0ff",fontFamily:"var(--gx-font)",fontSize:11,letterSpacing:0.35,padding:"1px 6px",background:"rgba(90,60,140,0.3)",border:"1px solid rgba(150,100,220,0.5)",borderRadius:3}}>{"🎨 "+d.typeLabel+": "+d.name}</span>);})()}
                   </div>
                   {m.branchChoice?(
                     <div style={{display:"flex",gap:6,flexWrap:"wrap",width:"100%",marginTop:4}}>
@@ -9717,36 +9702,21 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
                           cursor:"pointer",
                           background:"linear-gradient(180deg,rgba(20,30,50,0.8),rgba(10,18,35,0.9))",
                           color:br.c,
-                          fontSize:10,
-                          fontFamily:"monospace",
-                          letterSpacing:1.5,
+                          fontSize:12,
+                          fontFamily:"var(--gx-font)",
+                          letterSpacing:0.35,
                           fontWeight:"bold",
                           boxShadow:"0 0 8px "+br.c+"44",
                           whiteSpace:"nowrap",
                           transition:"all 0.2s"
-                        }}>
+                          }}>
                           <div style={{fontSize:16,marginBottom:2}}>{br.i}</div>
                           <div>{(br&&br.n?br.n:"?").toUpperCase()}</div>
                         </button>
                       ))}
                     </div>
                   ):ready&&(
-                    <button onClick={()=>onClaim(m)} style={{
-                      padding:"6px 14px",
-                      borderRadius:5,
-                      border:"1px solid #44aa66",
-                      cursor:"pointer",
-                      background:"linear-gradient(180deg,rgba(80,180,120,0.6),rgba(40,120,70,0.7))",
-                      color:"#fff",
-                      fontSize:10,
-                      fontFamily:"monospace",
-                      letterSpacing:2,
-                      fontWeight:"bold",
-                      boxShadow:"0 0 10px rgba(68,170,102,0.5)",
-                      whiteSpace:"nowrap"
-                    }}>
-                      ✓ RÉCLAMER
-                    </button>
+                    <button className="ui-claim" onClick={()=>onClaim(m)}>Réclamer</button>
                   )}
                 </div>
               </div>
@@ -9759,10 +9729,10 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
         const claimedIds=(state&&state.missionsClaimed)||[];
         if(claimedIds.length===0){
           return(
-            <div style={{textAlign:"center",padding:"40px 20px",color:"#7a9ac0",fontFamily:"monospace",maxWidth:500,margin:"0 auto"}}>
+            <div style={{textAlign:"center",padding:"40px 20px",color:"#a8c0da",fontFamily:"var(--gx-font)",maxWidth:500,margin:"0 auto"}}>
               <div style={{fontSize:42,marginBottom:14,opacity:0.5}}>🏆</div>
-              <div style={{fontSize:13,letterSpacing:2,marginBottom:8,color:"#c8e0ff",fontWeight:"bold"}}>{"AUCUNE MISSION COMPLÉTÉE"}</div>
-              <div style={{fontSize:10,color:"#6a8ab0",letterSpacing:1,lineHeight:1.6}}>{"Tes missions réclamées apparaîtront ici pour suivre ta progression."}</div>
+              <div style={{fontSize:13,letterSpacing:0.35,marginBottom:8,color:"#c8e0ff",fontWeight:"bold"}}>{"AUCUNE MISSION COMPLÉTÉE"}</div>
+              <div style={{fontSize:12,color:"#a8c0da",letterSpacing:0.35,lineHeight:1.6}}>{"Tes missions réclamées apparaîtront ici pour suivre ta progression."}</div>
             </div>
           );
         }
@@ -9780,15 +9750,15 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
         return(
           <div style={{maxWidth:600,margin:"0 auto"}}>
             {/* Summary header */}
-            <div style={{padding:"12px 14px",marginBottom:12,borderRadius:8,background:"linear-gradient(160deg,rgba(40,60,30,0.5),rgba(25,40,20,0.6))",border:"1px solid rgba(120,180,120,0.4)",boxShadow:"0 0 14px rgba(80,160,100,0.15)"}}>
+            <div className="ui-card" style={{padding:"12px 14px",marginBottom:12}}>
               <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
                 <span style={{fontSize:22}}>{"🏆"}</span>
                 <div style={{flex:1}}>
-                  <div style={{fontSize:11,color:"#c8e8cc",fontFamily:"monospace",letterSpacing:2,fontWeight:"bold"}}>{claimedMissions.length+" MISSION"+(claimedMissions.length>1?"S":"")+" COMPLÉTÉE"+(claimedMissions.length>1?"S":"")}</div>
-                  <div style={{fontSize:8,color:"#88aa90",marginTop:2,letterSpacing:1}}>{"Récap de ta progression"}</div>
+                  <div style={{fontSize:13,color:"#c8e8cc",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{claimedMissions.length+" MISSION"+(claimedMissions.length>1?"S":"")+" COMPLÉTÉE"+(claimedMissions.length>1?"S":"")}</div>
+                  <div style={{fontSize:11,color:"#88aa90",marginTop:2,letterSpacing:0.35}}>{"Récap de ta progression"}</div>
                 </div>
               </div>
-              <div style={{fontSize:9,color:"#a8c8b0",fontFamily:"monospace",letterSpacing:1,display:"flex",gap:12,flexWrap:"wrap",paddingTop:6,borderTop:"1px dashed rgba(120,180,120,0.25)"}}>
+              <div style={{fontSize:11,color:"#a8c8b0",fontFamily:"var(--gx-font)",letterSpacing:0.35,display:"flex",gap:12,flexWrap:"wrap",paddingTop:6,borderTop:"1px dashed rgba(120,180,120,0.25)"}}>
                 <span>{"⛏ "+fmt(totalResources.metal)}</span>
                 <span>{"💎 "+fmt(totalResources.crystal)}</span>
                 <span>{"⚗ "+fmt(totalResources.deut)}</span>
@@ -9798,12 +9768,12 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
             {/* Chronological list */}
             <div style={{display:"flex",flexDirection:"column",gap:6}}>
               {claimedMissions.map((m,i)=>(
-                <div key={m.id} style={{padding:"10px 12px",background:"rgba(12,22,40,0.7)",border:"1px solid rgba(60,100,80,0.3)",borderRadius:6,display:"flex",alignItems:"center",gap:10,opacity:0.92}}>
-                  <span style={{fontSize:20,filter:"saturate(0.85)",flexShrink:0}}>{m.icon}</span>
+                <div className="ui-card" key={m.id} style={{padding:"10px 12px",display:"flex",alignItems:"center",gap:10,opacity:0.92}}>
+                  <MissionMark mission={m}/>
                   <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:10,color:"#b0c8dd",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold"}}>{m.title}</div>
-                    <div style={{fontSize:8,color:"#6a8ab0",marginTop:2,lineHeight:1.4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.desc}</div>
-                    <div style={{display:"flex",gap:8,marginTop:4,flexWrap:"wrap",fontSize:8,fontFamily:"monospace"}}>
+                    <div style={{fontSize:12,color:"#b0c8dd",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{m.title}</div>
+                    <div style={{fontSize:11,color:"#a8c0da",marginTop:2,lineHeight:1.4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.desc}</div>
+                    <div style={{display:"flex",gap:8,marginTop:4,flexWrap:"wrap",fontSize:11,fontFamily:"var(--gx-font)"}}>
                       {m.reward.metal>0&&<span style={{color:"#8aa8cc"}}>{"⛏ "+fmt(m.reward.metal)}</span>}
                       {m.reward.crystal>0&&<span style={{color:"#6abfd0"}}>{"💎 "+fmt(m.reward.crystal)}</span>}
                       {m.reward.deut>0&&<span style={{color:"#7ac890"}}>{"⚗ "+fmt(m.reward.deut)}</span>}
@@ -9819,25 +9789,26 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
         );
       })()}
     </div>
+    </div>
     {/* Locked mission explanation modal */}
     {lockedInfo&&(()=>{
       const unmetIds=lockedInfo._unmetRequires||[];
       const unmetMissions=unmetIds.map(id=>MISSIONS.find(mm=>mm.id===id)).filter(Boolean);
       return(
         <div onClick={()=>setLockedInfo(null)} style={{position:"fixed",inset:0,background:"rgba(0,5,15,0.95)",zIndex:700,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
-          <div onClick={e=>e.stopPropagation()} style={{width:"min(420px,100%)",maxHeight:"85vh",overflowY:"auto",WebkitOverflowScrolling:"touch",background:"linear-gradient(180deg,rgba(25,15,15,0.98),rgba(15,8,8,0.98))",border:"1px solid rgba(180,70,70,0.6)",borderRadius:10,boxShadow:"0 0 40px rgba(180,60,60,0.35)"}}>
+          <div className="ui-menu ui-sheet" onClick={e=>e.stopPropagation()} style={{width:"min(420px,100%)",maxHeight:"85vh",overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
             <div style={{padding:"14px 16px",borderBottom:"1px solid rgba(120,50,50,0.4)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
               <div style={{display:"flex",alignItems:"center",gap:10}}>
                 <span style={{fontSize:20,filter:"grayscale(0.4)"}}>{lockedInfo.icon}</span>
                 <div>
-                  <div style={{fontSize:12,color:"#ffdcdc",fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold"}}>{"🔒 MISSION VERROUILLÉE"}</div>
-                  <div style={{fontSize:9,color:"#c08080",fontFamily:"monospace",marginTop:2,letterSpacing:1}}>{lockedInfo.title}</div>
+                  <div style={{fontSize:12,color:"#ffdcdc",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"🔒 MISSION VERROUILLÉE"}</div>
+                  <div style={{fontSize:11,color:"#c08080",fontFamily:"var(--gx-font)",marginTop:2,letterSpacing:0.35}}>{lockedInfo.title}</div>
                 </div>
               </div>
-              <button onClick={()=>setLockedInfo(null)} style={{background:"rgba(80,20,20,0.6)",border:"1px solid rgba(180,60,60,0.4)",color:"#e8b8b8",cursor:"pointer",fontSize:11,padding:"4px 10px",borderRadius:4,fontFamily:"monospace",letterSpacing:2}}>{"×"}</button>
+              <button onClick={()=>setLockedInfo(null)} style={{background:"rgba(80,20,20,0.6)",border:"1px solid rgba(180,60,60,0.4)",color:"#e8b8b8",cursor:"pointer",fontSize:13,padding:"4px 10px",borderRadius:4,fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{"×"}</button>
             </div>
             <div style={{padding:"14px 16px"}}>
-              <div style={{fontSize:10,color:"#d8a8a8",lineHeight:1.6,marginBottom:12}}>{"Cette mission ne sera accessible qu'une fois les missions suivantes terminées et réclamées :"}</div>
+              <div style={{fontSize:12,color:"#d8a8a8",lineHeight:1.6,marginBottom:12}}>{"Cette mission ne sera accessible qu'une fois les missions suivantes terminées et réclamées :"}</div>
               <div style={{display:"flex",flexDirection:"column",gap:6}}>
                 {unmetMissions.map(um=>{
                   const isReady=um.check(state);
@@ -9845,14 +9816,14 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
                     <div key={um.id} style={{padding:"8px 10px",background:"rgba(20,12,12,0.6)",border:"1px solid "+(isReady?"rgba(100,180,120,0.4)":"rgba(120,50,50,0.35)"),borderRadius:5,display:"flex",alignItems:"center",gap:9}}>
                       <span style={{fontSize:18,opacity:isReady?1:0.6}}>{um.icon}</span>
                       <div style={{flex:1,minWidth:0}}>
-                        <div style={{fontSize:10,color:isReady?"#a0e8b8":"#d8b8b8",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold"}}>{um.title}</div>
-                        <div style={{fontSize:8,color:isReady?"#70c090":"#a08080",marginTop:2}}>{isReady?"✓ Prête à réclamer":um.desc}</div>
+                        <div style={{fontSize:12,color:isReady?"#a0e8b8":"#d8b8b8",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{um.title}</div>
+                        <div style={{fontSize:11,color:isReady?"#70c090":"#a08080",marginTop:2}}>{isReady?"✓ Prête à réclamer":um.desc}</div>
                       </div>
                     </div>
                   );
                 })}
               </div>
-              <div style={{marginTop:14,padding:"8px 10px",background:"rgba(40,20,20,0.4)",border:"1px dashed rgba(150,80,80,0.3)",borderRadius:5,fontSize:9,color:"#b89898",fontStyle:"italic",lineHeight:1.5,textAlign:"center"}}>{"💡 Astuce : Les missions complétées doivent aussi être réclamées (bouton « Réclamer ») pour déverrouiller la suite."}</div>
+              <div style={{marginTop:14,padding:"8px 10px",background:"rgba(40,20,20,0.4)",border:"1px dashed rgba(150,80,80,0.3)",borderRadius:5,fontSize:11,color:"#b89898",fontStyle:"italic",lineHeight:1.5,textAlign:"center"}}>{"💡 Astuce : Les missions complétées doivent aussi être réclamées (bouton « Réclamer ») pour déverrouiller la suite."}</div>
             </div>
           </div>
         </div>
@@ -9865,24 +9836,24 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
       const bullets=br.desc.split(" · ");
       return(
         <div onClick={()=>setBranchConfirm(null)} style={{position:"fixed",inset:0,background:"rgba(0,5,15,0.92)",zIndex:700,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(8px)"}}>
-          <div onClick={e=>e.stopPropagation()} style={{width:"min(440px,100%)",maxHeight:"88vh",overflowY:"auto",WebkitOverflowScrolling:"touch",background:"linear-gradient(180deg,rgba(15,18,30,0.98),rgba(8,10,20,0.98))",border:"2px solid "+br.color,borderRadius:10,boxShadow:"0 0 40px "+br.color+"55"}}>
+          <div className="ui-menu ui-sheet" onClick={e=>e.stopPropagation()} style={{width:"min(440px,100%)",maxHeight:"88vh",overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
             {/* Header with branch color */}
             <div style={{padding:"16px 18px",borderBottom:"1px solid "+br.color+"55",background:"linear-gradient(180deg,"+br.color+"22,transparent)",textAlign:"center"}}>
               <div style={{fontSize:44,marginBottom:6}}>{br.icon}</div>
-              <div style={{fontSize:13,color:br.color,fontFamily:"monospace",letterSpacing:3,fontWeight:"bold"}}>{"BRANCHE "+(br&&br.name?br.name:"?").toUpperCase()}</div>
-              <div style={{fontSize:9,color:"#8aa8cc",fontFamily:"monospace",marginTop:4,letterSpacing:1.5}}>{"Confirmation de spécialisation"}</div>
+              <div style={{fontSize:13,color:br.color,fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"BRANCHE "+(br&&br.name?br.name:"?").toUpperCase()}</div>
+              <div style={{fontSize:11,color:"#8aa8cc",fontFamily:"var(--gx-font)",marginTop:4,letterSpacing:0.35}}>{"Confirmation de spécialisation"}</div>
             </div>
             {/* Warning banner */}
             <div style={{margin:"14px 16px 10px",padding:"10px 12px",background:"linear-gradient(135deg,rgba(180,80,40,0.2),rgba(100,40,20,0.25))",border:"1px solid rgba(220,140,80,0.5)",borderRadius:6}}>
-              <div style={{fontSize:10,color:"#ffb878",fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold",marginBottom:4}}>{"⚠️ CHOIX DÉFINITIF"}</div>
-              <div style={{fontSize:10,color:"#e8c09a",lineHeight:1.5}}>{"Ta spécialisation ne pourra "}<span style={{fontWeight:"bold",color:"#ffcc99"}}>{"jamais"}</span>{" être changée. Les bonus sont permanents et les technologies des autres branches te seront à jamais inaccessibles."}</div>
+              <div style={{fontSize:12,color:"#ffb878",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold",marginBottom:4}}>{"⚠️ CHOIX DÉFINITIF"}</div>
+              <div style={{fontSize:12,color:"#e8c09a",lineHeight:1.5}}>{"Ta spécialisation ne pourra "}<span style={{fontWeight:"bold",color:"#ffcc99"}}>{"jamais"}</span>{" être changée. Les bonus sont permanents et les technologies des autres branches te seront à jamais inaccessibles."}</div>
             </div>
             {/* Bonuses preview */}
             <div style={{padding:"0 16px 10px"}}>
-              <div style={{fontSize:9,color:br.color,letterSpacing:2,fontFamily:"monospace",fontWeight:"bold",marginBottom:8,textAlign:"center"}}>{"✦ BONUS PERMANENTS ✦"}</div>
+              <div style={{fontSize:11,color:br.color,letterSpacing:0.35,fontFamily:"var(--gx-font)",fontWeight:"bold",marginBottom:8,textAlign:"center"}}>{"✦ BONUS PERMANENTS ✦"}</div>
               <div style={{display:"flex",flexDirection:"column",gap:5}}>
                 {bullets.map((b,i)=>(
-                  <div key={i} style={{padding:"8px 10px",background:br.color+"11",border:"1px solid "+br.color+"33",borderRadius:5,fontSize:10,color:"#d8e8ff",fontFamily:"monospace",letterSpacing:0.5}}>
+                  <div key={i} style={{padding:"8px 10px",background:br.color+"11",border:"1px solid "+br.color+"33",borderRadius:5,fontSize:12,color:"#d8e8ff",fontFamily:"var(--gx-font)",letterSpacing:0.5}}>
                     <span style={{color:br.color,marginRight:6,fontWeight:"bold"}}>{"◆"}</span>
                     {b}
                   </div>
@@ -9890,14 +9861,14 @@ function MissionsModal({state,onClaim,onClose,inline,onScroll,memory}){
               </div>
             </div>
             {/* Consequences */}
-            <div style={{margin:"0 16px 14px",padding:"9px 11px",background:"rgba(20,15,30,0.5)",border:"1px dashed rgba(100,80,140,0.4)",borderRadius:5,fontSize:9,color:"#a098b8",lineHeight:1.5}}>
-              <div style={{color:"#c8b8e0",fontWeight:"bold",marginBottom:3,letterSpacing:1}}>{"🔬 TECHNOLOGIES DÉBLOQUÉES"}</div>
+            <div style={{margin:"0 16px 14px",padding:"9px 11px",background:"rgba(20,15,30,0.5)",border:"1px dashed rgba(100,80,140,0.4)",borderRadius:5,fontSize:11,color:"#a098b8",lineHeight:1.5}}>
+              <div style={{color:"#c8b8e0",fontWeight:"bold",marginBottom:3,letterSpacing:0.35}}>{"🔬 TECHNOLOGIES DÉBLOQUÉES"}</div>
               <div>{"Les 3 technologies de la branche "+br.name+" dans ton Laboratoire, ainsi que 5 nouvelles missions de spécialité."}</div>
             </div>
             {/* Action buttons */}
             <div style={{padding:"0 16px 18px",display:"flex",gap:8}}>
-              <button onClick={()=>setBranchConfirm(null)} style={{flex:1,padding:"10px 0",borderRadius:6,border:"1px solid #3a4a60",cursor:"pointer",background:"rgba(20,25,40,0.8)",color:"#8a9ab0",fontFamily:"monospace",fontSize:10,letterSpacing:2,fontWeight:"bold"}}>{"← ANNULER"}</button>
-              <button onClick={()=>{const{mission,branchKey}=branchConfirm;setBranchConfirm(null);onClaim(mission,branchKey);}} style={{flex:2,padding:"10px 0",borderRadius:6,border:"1px solid "+br.color,cursor:"pointer",background:"linear-gradient(180deg,"+br.color+"55,"+br.color+"22)",color:"#fff",fontFamily:"monospace",fontSize:11,letterSpacing:2,fontWeight:"bold",boxShadow:"0 0 14px "+br.color+"55"}}>{"✓ JE CONFIRME"}</button>
+              <button onClick={()=>setBranchConfirm(null)} style={{flex:1,padding:"10px 0",borderRadius:6,border:"1px solid #3a4a60",cursor:"pointer",background:"rgba(20,25,40,0.8)",color:"#8a9ab0",fontFamily:"var(--gx-font)",fontSize:12,letterSpacing:0.35,fontWeight:"bold"}}>{"← ANNULER"}</button>
+              <button onClick={()=>{const{mission,branchKey}=branchConfirm;setBranchConfirm(null);onClaim(mission,branchKey);}} style={{flex:2,padding:"10px 0",borderRadius:6,border:"1px solid "+br.color,cursor:"pointer",background:"linear-gradient(180deg,"+br.color+"55,"+br.color+"22)",color:"#fff",fontFamily:"var(--gx-font)",fontSize:13,letterSpacing:0.35,fontWeight:"bold",boxShadow:"0 0 14px "+br.color+"55"}}>{"✓ JE CONFIRME"}</button>
             </div>
           </div>
         </div>
@@ -10046,49 +10017,48 @@ function HubSection({section,planet,userId,planets,myIdx,initialState,onStateCha
     const icon=bld?bld.icon:(ship?ship.icon:"🏗️");
     return(<div style={{padding:"6px 10px",background:ready?"rgba(20,100,40,.25)":"rgba(10,30,80,.3)",borderBottom:"1px solid "+(ready?"#1a6030":"#0d2540"),display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
       <span style={{fontSize:16}}>{icon}</span>
-      <div style={{flex:1,fontSize:9,color:ready?"#50d080":"#6a9adf",fontFamily:"monospace"}}>
+      <div style={{flex:1,fontSize:11,color:ready?"#50d080":"#6a9adf",fontFamily:"var(--gx-font)"}}>
         {ready?"✅ "+label+" — Prêt !":"🔧 "+label+" — "+fmtT(remain)}
       </div>
-      {ready&&<button onClick={doFinalize} style={{padding:"4px 12px",background:"linear-gradient(135deg,#1a6030,#0d4020)",border:"1px solid #2a8040",borderRadius:6,color:"#60e090",fontSize:9,cursor:"pointer",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1}}>{"⚡ FINALISER"}</button>}
+      {ready&&<button onClick={doFinalize} style={{padding:"4px 12px",background:"linear-gradient(135deg,#1a6030,#0d4020)",border:"1px solid #2a8040",borderRadius:6,color:"#60e090",fontSize:11,cursor:"pointer",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{"⚡ FINALISER"}</button>}
     </div>);
   };
   const safeL="env(safe-area-inset-left,0px)",safeR="env(safe-area-inset-right,0px)";
-  return(<div className="gx-section gx-in">
+  return(<div className="gx-section gx-in ui-menu">
     <header className="gx-head">
       <button onClick={()=>{AudioEngine.safeSoftClick();onClose();}}><Icon name="back" size={16}/>Retour</button>
-      <strong>{titles[section]}</strong><span>{planet.name}</span>
+      <Artwork id={section}/><strong>{titles[section]}</strong><span>{planet.name}</span>
     </header>
     <ResBar res={state.resources} bld={state.buildings} zones={state.zones} planet={planet} state={state} onSelResource={setSelResource}/>
     {renderQueue()}
-    <div style={{flex:1,overflow:"auto",WebkitOverflowScrolling:"touch",padding:8,paddingLeft:"calc(8px + "+safeL+")",paddingRight:"calc(8px + "+safeR+")"}}>
+    <div className="ui-content" style={{flex:1,overflow:"auto",WebkitOverflowScrolling:"touch",padding:8,paddingLeft:"calc(8px + "+safeL+")",paddingRight:"calc(8px + "+safeR+")"}}>
       {section==="buildings"&&<BuildTab state={state} planet={planet} onBuild={doBuild}/>}
       {section==="orbital"&&<OrbitalTab state={state} onBuildOrbital={doBuildOrbital}/>}
       {section==="research"&&<ResearchTab state={state} planet={planet} onResearch={doResearch}/>}
       {section==="ships"&&<div>
-        <div style={{display:"flex",borderBottom:"1px solid #0d2035",marginBottom:8}}>
-          {[["build","🛸","Construction"],["fleet","🚀","Flottes"]].map(kif=>{
-            const k=kif[0],ic=kif[1],lbl=kif[2];
-            return(<button key={k} onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setShipTab(k);}} style={{flex:1,padding:"8px 0",fontSize:10,border:"none",cursor:"pointer",background:"transparent",color:shipTab===k?"#c8e0ff":"#5a7aa0",fontFamily:"monospace",letterSpacing:1.5,fontWeight:shipTab===k?"bold":"normal",borderBottom:shipTab===k?"2px solid #4488cc":"2px solid transparent"}}>{ic+" "+(lbl||"?").toUpperCase()}</button>);
-          })}
+        <div className="ui-switch" style={{display:"flex",borderBottom:"1px solid #0d2035",marginBottom:8}}>
+          {[["build","Construction"],["fleet","Flottes"]].map(([k,label])=>
+            <button key={k} aria-pressed={shipTab===k} onClick={()=>{AudioEngine.safeSoftClick();setShipTab(k);}}>{label}</button>
+          )}
         </div>
         {shipTab==="build"&&<ShipsTab state={state} planet={planet} onBuildShip={doShip}/>}
         {shipTab==="fleet"&&<FleetTab state={state} planet={planet} planets={planets} myIdx={myIdx} onSend={doFleet}/>}
       </div>}
       {section==="continents"&&<div style={{padding:"8px 4px"}}>
-        <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,marginBottom:10,padding:"0 8px",lineHeight:1.5}}>{"Tape sur une zone pour voir ses bonus. Pour construire, utilise la planète 3D."}</div>
-        <div style={{display:"flex",flexDirection:"column",gap:8,padding:"0 4px"}}>
+        <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:10,padding:"0 8px",lineHeight:1.5}}>{"Tape sur une zone pour voir ses bonus. Pour construire, utilise la planète 3D."}</div>
+        <div className="ui-grid" style={{padding:"0 4px"}}>
           {(state.continents||[]).map(cont=>{
             const used=cont.zones.filter(z=>z.building).length;
             return(
-              <div key={cont.id} style={{padding:"12px 14px",borderRadius:8,background:"linear-gradient(135deg,rgba(15,30,55,0.85),rgba(8,18,38,0.9))",border:"1px solid rgba(80,140,200,0.3)"}}>
+              <div className="ui-card" key={cont.id} style={{padding:"12px 14px"}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
-                  <div style={{fontSize:11,color:"#c8e0ff",fontWeight:"bold",letterSpacing:1.5}}>{cont.name||cont.id}</div>
-                  <span style={{fontSize:8,color:"#9abcd8",letterSpacing:1}}>{used+"/"+cont.zones.length+" ZONES OCCUPÉES"}</span>
+                  <div className="ui-label" style={{fontSize:13,color:"#c8e0ff",fontWeight:"bold",letterSpacing:0.35}}>{cont.name||cont.id}</div>
+                  <span style={{fontSize:11,color:"#9abcd8",letterSpacing:0.35}}>{used+"/"+cont.zones.length+" ZONES OCCUPÉES"}</span>
                 </div>
                 <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
                   {cont.zones.map(z=>(
-                    <div key={z.id} onClick={()=>onOpenZoneInfo&&onOpenZoneInfo(z)} style={{padding:"5px 8px",background:z.building?"rgba(40,90,150,0.35)":"rgba(8,16,30,0.6)",border:"1px solid "+(z.building?"#3a7ac0":"#1a3050"),borderRadius:5,fontSize:9,color:z.building?"#c8e0ff":"#7a9ac0",display:"flex",alignItems:"center",gap:4,cursor:"pointer",transition:"transform 0.1s"}}>
-                      <span>{(z.terrain&&z.terrain.icon)||"◆"}</span>
+                    <div className="ui-location" key={z.id} onClick={()=>onOpenZoneInfo&&onOpenZoneInfo(z)} style={{padding:"5px 8px",fontSize:11,color:z.building?"#c8e0ff":"#a8c0da",display:"flex",alignItems:"center",gap:4,cursor:"pointer",transition:"transform 0.1s"}}>
+            <Emblem name={z.type}/>
                       <span>{z.name}</span>
                       {z.building&&<span style={{color:"#88ddaa",marginLeft:3}}>{"·"+(BUILDINGS.find(b=>b.id===z.building)||{icon:"?"}).icon}</span>}
                     </div>
@@ -10183,29 +10153,29 @@ function AttackPrepModal({planet,natalState,attackComp,setAttackComp,onClose,onL
   
   return (
     <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(8,4,16,0.92)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:14}} onClick={function(e){if(e.target===e.currentTarget)onClose();}}>
-      <div style={{maxWidth:520,width:"100%",maxHeight:"90vh",overflow:"auto",WebkitOverflowScrolling:"touch",background:"linear-gradient(135deg,rgba(40,15,25,0.97),rgba(20,8,15,0.97))",border:"2px solid rgba(220,80,100,0.5)",borderRadius:10,padding:18,boxShadow:"0 0 30px rgba(180,40,60,0.4)"}}>
+      <div className="ui-menu ui-sheet" style={{maxWidth:520,width:"100%",maxHeight:"90vh",overflow:"auto",WebkitOverflowScrolling:"touch",padding:18}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12,paddingBottom:10,borderBottom:"1px solid rgba(220,80,100,0.3)"}}>
           <div>
-            <div style={{fontSize:14,color:"#ffaabb",fontFamily:"monospace",fontWeight:"bold",letterSpacing:2}}>{"\u2694\uFE0F PRÉPARATION D\u2019ATTAQUE"}</div>
-            <div style={{fontSize:9,color:"#aa6688",fontFamily:"monospace",marginTop:3}}>Cible : {planet&&planet.name}</div>
+            <div style={{fontSize:14,color:"#ffaabb",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{"\u2694\uFE0F PRÉPARATION D\u2019ATTAQUE"}</div>
+            <div style={{fontSize:11,color:"#aa6688",fontFamily:"var(--gx-font)",marginTop:3}}>Cible : {planet&&planet.name}</div>
           </div>
-          <button onClick={onClose} style={{background:"transparent",border:"1px solid #aa4466",borderRadius:4,color:"#cc8899",fontSize:14,padding:"4px 10px",cursor:"pointer",fontFamily:"monospace"}}>×</button>
+          <button onClick={onClose} style={{background:"transparent",border:"1px solid #aa4466",borderRadius:4,color:"#cc8899",fontSize:14,padding:"4px 10px",cursor:"pointer",fontFamily:"var(--gx-font)"}}>×</button>
         </div>
         
         {/* Quota progress bar — counts SLOTS (weighted), not raw ship count */}
-        <div style={{padding:"10px 12px",background:"rgba(40,20,30,0.7)",border:"2px solid "+(atQuota?"#88ddaa":(totalSlotsUsed===0?"rgba(255,170,68,0.6)":"rgba(220,80,100,0.5)")),borderRadius:8,marginBottom:14,boxShadow:atQuota?"0 0 14px rgba(136,221,170,0.4)":"none",transition:"all 0.3s"}}>
+        <div className="ui-card" style={{padding:"10px 12px",marginBottom:14,transition:"all 0.3s"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
-            <span style={{fontSize:10,color:atQuota?"#88ddaa":"#ffccdd",fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold"}}>{atQuota?"\u2714 QUOTA COMPLET":"\u{1F3AF} REMPLIS LE QUOTA D\u2019ATTAQUE"}</span>
-            <span style={{fontSize:14,color:atQuota?"#aaffcc":"#fff",fontFamily:"monospace",fontWeight:"bold"}}>{totalSlotsUsed}<span style={{fontSize:10,color:"#aa88aa",marginLeft:4}}>{"/ "+BATTLE_QUOTA+" slots"}</span></span>
+            <span style={{fontSize:12,color:atQuota?"#88ddaa":"#ffccdd",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{atQuota?"\u2714 QUOTA COMPLET":"\u{1F3AF} REMPLIS LE QUOTA D\u2019ATTAQUE"}</span>
+            <span style={{fontSize:14,color:atQuota?"#aaffcc":"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold"}}>{totalSlotsUsed}<span style={{fontSize:12,color:"#aa88aa",marginLeft:4}}>{"/ "+BATTLE_QUOTA+" slots"}</span></span>
           </div>
           <div style={{height:8,background:"rgba(15,8,20,0.85)",borderRadius:4,overflow:"hidden",boxShadow:"inset 0 0 4px rgba(0,0,0,0.5)"}}>
             <div style={{height:"100%",width:quotaPct+"%",background:atQuota?"linear-gradient(90deg,#44aa77,#88ddaa,#aaffcc)":"linear-gradient(90deg,#cc4466,#ee7799)",transition:"width 0.4s",boxShadow:atQuota?"0 0 10px rgba(136,221,170,0.7)":"0 0 8px rgba(220,80,100,0.6)"}}/>
           </div>
-          <div style={{fontSize:8,color:"#aa88aa",fontFamily:"monospace",marginTop:5,letterSpacing:0.5,lineHeight:1.4}}>{atQuota?(totalSelected+" vaisseaux pour "+BATTLE_QUOTA+" slots"):"Chasseur/Cargo = 1 \u00b7 Croiseur/Bombardier = 2 \u00b7 Cuirass\u00e9 = 3 \u00b7 Reste : "+quotaRemaining+" slots"}</div>
+          <div style={{fontSize:11,color:"#aa88aa",fontFamily:"var(--gx-font)",marginTop:5,letterSpacing:0.5,lineHeight:1.4}}>{atQuota?(totalSelected+" vaisseaux pour "+BATTLE_QUOTA+" slots"):"Chasseur/Cargo = 1 \u00b7 Croiseur/Bombardier = 2 \u00b7 Cuirass\u00e9 = 3 \u00b7 Reste : "+quotaRemaining+" slots"}</div>
           {/* Quick action buttons */}
           {totalSlotsUsed<BATTLE_QUOTA&&<div style={{display:"flex",gap:6,marginTop:8}}>
-            <button onClick={autoFillRemaining} type="button" style={{flex:1,padding:"6px 8px",background:"rgba(80,140,200,0.3)",border:"1px solid rgba(136,200,255,0.5)",borderRadius:4,color:"#aaccee",fontSize:9,fontFamily:"monospace",letterSpacing:1,fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:"rgba(136,200,255,0.4)",touchAction:"manipulation"}}>{"\u2728 AUTO-REMPLIR"}</button>
-            <button onClick={clearAll} type="button" style={{flex:1,padding:"6px 8px",background:"rgba(140,80,100,0.3)",border:"1px solid rgba(220,150,170,0.4)",borderRadius:4,color:"#ddaabb",fontSize:9,fontFamily:"monospace",letterSpacing:1,fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:"rgba(220,150,170,0.4)",touchAction:"manipulation"}}>{"\u21BA TOUT RESET"}</button>
+            <button onClick={autoFillRemaining} type="button" style={{flex:1,padding:"6px 8px",background:"rgba(80,140,200,0.3)",border:"1px solid rgba(136,200,255,0.5)",borderRadius:4,color:"#aaccee",fontSize:11,fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:"rgba(136,200,255,0.4)",touchAction:"manipulation"}}>{"\u2728 AUTO-REMPLIR"}</button>
+            <button onClick={clearAll} type="button" style={{flex:1,padding:"6px 8px",background:"rgba(140,80,100,0.3)",border:"1px solid rgba(220,150,170,0.4)",borderRadius:4,color:"#ddaabb",fontSize:11,fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:"rgba(220,150,170,0.4)",touchAction:"manipulation"}}>{"\u21BA TOUT RESET"}</button>
           </div>}
         </div>
         
@@ -10221,37 +10191,37 @@ function AttackPrepModal({planet,natalState,attackComp,setAttackComp,onClose,onL
           var atTypeMax=sel>=perTypeMax;
           var thisTypeSlots=sel*w;
           return (
-            <div key={s.id} style={{padding:10,background:"rgba(15,8,20,0.7)",border:"1px solid "+s.color+(sel>0?"55":"22"),borderRadius:6,marginBottom:8,boxShadow:sel>0?"0 0 6px "+s.color+"33":"none",transition:"all 0.2s"}}>
+            <div className="ui-card" key={s.id} style={{padding:10,marginBottom:8,transition:"all 0.2s"}}>
               <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
                 <span style={{fontSize:22,filter:"drop-shadow(0 0 5px "+s.color+"77)"}}>{s.icon}</span>
                 <div style={{flex:1}}>
-                  <div style={{fontSize:11,color:"#fff",fontFamily:"monospace",fontWeight:"bold",display:"flex",alignItems:"center",gap:6}}>
+                  <div style={{fontSize:13,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold",display:"flex",alignItems:"center",gap:6}}>
                     {s.name}
-                    <span style={{fontSize:7,color:s.color,background:"rgba(0,0,0,0.4)",border:"1px solid "+s.color+"55",padding:"1px 5px",borderRadius:3,fontWeight:"bold",letterSpacing:0.5}}>{w+(w===1?" SLOT":" SLOTS")+"/U"}</span>
+                    <span style={{fontSize:11,color:s.color,background:"rgba(0,0,0,0.4)",border:"1px solid "+s.color+"55",padding:"1px 5px",borderRadius:3,fontWeight:"bold",letterSpacing:0.5}}>{w+(w===1?" SLOT":" SLOTS")+"/U"}</span>
                   </div>
-                  <div style={{fontSize:9,color:"#9abcd8",fontFamily:"monospace"}}>Disponible : {availQty}</div>
+                  <div style={{fontSize:11,color:"#9abcd8",fontFamily:"var(--gx-font)"}}>Disponible : {availQty}</div>
                 </div>
                 <div style={{textAlign:"right"}}>
-                  <div style={{fontSize:16,color:s.color,fontFamily:"monospace",fontWeight:"bold",lineHeight:1}}>{sel}</div>
-                  <div style={{fontSize:7,color:"#7799aa",fontFamily:"monospace",letterSpacing:0.5,marginTop:2}}>{sel>0?(thisTypeSlots+(thisTypeSlots===1?" slot":" slots")):("max "+perTypeMax)}</div>
+                  <div style={{fontSize:16,color:s.color,fontFamily:"var(--gx-font)",fontWeight:"bold",lineHeight:1}}>{sel}</div>
+                  <div style={{fontSize:11,color:"#7799aa",fontFamily:"var(--gx-font)",letterSpacing:0.5,marginTop:2}}>{sel>0?(thisTypeSlots+(thisTypeSlots===1?" slot":" slots")):("max "+perTypeMax)}</div>
                 </div>
               </div>
               <div style={{display:"flex",gap:4}}>
-                <button type="button" onClick={function(){setZero(s.id);}} style={{flex:1,padding:"7px 0",background:"rgba(60,30,40,0.7)",border:"1px solid "+s.color+"55",borderRadius:4,color:s.color,fontSize:9,fontFamily:"monospace",fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>0</button>
-                <button type="button" onClick={function(){adjust(s.id,-10);}} style={{flex:1,padding:"7px 0",background:"rgba(60,30,40,0.7)",border:"1px solid "+s.color+"55",borderRadius:4,color:s.color,fontSize:9,fontFamily:"monospace",fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>-10</button>
-                <button type="button" onClick={function(){adjust(s.id,-1);}} style={{flex:1,padding:"7px 0",background:"rgba(60,30,40,0.7)",border:"1px solid "+s.color+"55",borderRadius:4,color:s.color,fontSize:9,fontFamily:"monospace",fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>-1</button>
-                <button type="button" onClick={function(){adjust(s.id,1);}} disabled={atQuota||atTypeMax} style={{flex:1,padding:"7px 0",background:(atQuota||atTypeMax)?"rgba(40,40,50,0.4)":"rgba(60,30,40,0.7)",border:"1px solid "+s.color+((atQuota||atTypeMax)?"22":"55"),borderRadius:4,color:(atQuota||atTypeMax)?"#666":s.color,fontSize:9,fontFamily:"monospace",fontWeight:"bold",cursor:(atQuota||atTypeMax)?"not-allowed":"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>+1</button>
-                <button type="button" onClick={function(){adjust(s.id,10);}} disabled={atQuota||atTypeMax} style={{flex:1,padding:"7px 0",background:(atQuota||atTypeMax)?"rgba(40,40,50,0.4)":"rgba(60,30,40,0.7)",border:"1px solid "+s.color+((atQuota||atTypeMax)?"22":"55"),borderRadius:4,color:(atQuota||atTypeMax)?"#666":s.color,fontSize:9,fontFamily:"monospace",fontWeight:"bold",cursor:(atQuota||atTypeMax)?"not-allowed":"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>+10</button>
-                <button type="button" onClick={function(){setMaxForType(s.id);}} disabled={atQuota||atTypeMax} style={{flex:1,padding:"7px 0",background:(atQuota||atTypeMax)?"rgba(40,40,50,0.4)":"rgba(60,30,40,0.7)",border:"1px solid "+s.color+((atQuota||atTypeMax)?"22":"55"),borderRadius:4,color:(atQuota||atTypeMax)?"#666":s.color,fontSize:9,fontFamily:"monospace",fontWeight:"bold",cursor:(atQuota||atTypeMax)?"not-allowed":"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>MAX</button>
+                <button type="button" onClick={function(){setZero(s.id);}} style={{flex:1,padding:"7px 0",background:"rgba(60,30,40,0.7)",border:"1px solid "+s.color+"55",borderRadius:4,color:s.color,fontSize:11,fontFamily:"var(--gx-font)",fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>0</button>
+                <button type="button" onClick={function(){adjust(s.id,-10);}} style={{flex:1,padding:"7px 0",background:"rgba(60,30,40,0.7)",border:"1px solid "+s.color+"55",borderRadius:4,color:s.color,fontSize:11,fontFamily:"var(--gx-font)",fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>-10</button>
+                <button type="button" onClick={function(){adjust(s.id,-1);}} style={{flex:1,padding:"7px 0",background:"rgba(60,30,40,0.7)",border:"1px solid "+s.color+"55",borderRadius:4,color:s.color,fontSize:11,fontFamily:"var(--gx-font)",fontWeight:"bold",cursor:"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>-1</button>
+                <button type="button" onClick={function(){adjust(s.id,1);}} disabled={atQuota||atTypeMax} style={{flex:1,padding:"7px 0",background:(atQuota||atTypeMax)?"rgba(40,40,50,0.4)":"rgba(60,30,40,0.7)",border:"1px solid "+s.color+((atQuota||atTypeMax)?"22":"55"),borderRadius:4,color:(atQuota||atTypeMax)?"#666":s.color,fontSize:11,fontFamily:"var(--gx-font)",fontWeight:"bold",cursor:(atQuota||atTypeMax)?"not-allowed":"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>+1</button>
+                <button type="button" onClick={function(){adjust(s.id,10);}} disabled={atQuota||atTypeMax} style={{flex:1,padding:"7px 0",background:(atQuota||atTypeMax)?"rgba(40,40,50,0.4)":"rgba(60,30,40,0.7)",border:"1px solid "+s.color+((atQuota||atTypeMax)?"22":"55"),borderRadius:4,color:(atQuota||atTypeMax)?"#666":s.color,fontSize:11,fontFamily:"var(--gx-font)",fontWeight:"bold",cursor:(atQuota||atTypeMax)?"not-allowed":"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>+10</button>
+                <button type="button" onClick={function(){setMaxForType(s.id);}} disabled={atQuota||atTypeMax} style={{flex:1,padding:"7px 0",background:(atQuota||atTypeMax)?"rgba(40,40,50,0.4)":"rgba(60,30,40,0.7)",border:"1px solid "+s.color+((atQuota||atTypeMax)?"22":"55"),borderRadius:4,color:(atQuota||atTypeMax)?"#666":s.color,fontSize:11,fontFamily:"var(--gx-font)",fontWeight:"bold",cursor:(atQuota||atTypeMax)?"not-allowed":"pointer",WebkitTapHighlightColor:s.color+"44",touchAction:"manipulation"}}>MAX</button>
               </div>
             </div>
           );
         })}
         
         {/* Summary */}
-        <div style={{padding:10,background:"rgba(20,10,25,0.8)",border:"1px solid rgba(220,80,100,0.3)",borderRadius:6,marginBottom:12}}>
-          <div style={{fontSize:9,color:"#ff88aa",fontFamily:"monospace",letterSpacing:1.5,marginBottom:6}}>{"\u{1F4CA} FORCE TOTALE"}</div>
-          <div style={{display:"flex",justifyContent:"space-between",fontSize:10,fontFamily:"monospace",color:"#ffccdd"}}>
+        <div className="ui-card" style={{padding:10,marginBottom:12}}>
+          <div style={{fontSize:11,color:"#ff88aa",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginBottom:6}}>{"\u{1F4CA} FORCE TOTALE"}</div>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:12,fontFamily:"var(--gx-font)",color:"#ffccdd"}}>
             <span>Vaisseaux : {totalSelected}</span>
             <span>HP total : {totalHP}</span>
             <span>DPS total : {totalDPS}</span>
@@ -10264,12 +10234,12 @@ function AttackPrepModal({planet,natalState,attackComp,setAttackComp,onClose,onL
             {testMode&&<span style={{color:"#332200",fontSize:13,fontWeight:"bold",lineHeight:1}}>{"\u2713"}</span>}
           </div>
           <div style={{flex:1}}>
-            <div style={{fontSize:10,color:testMode?"#ffeebb":"#aaaaaa",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1.2}}>{"\u{1F9EA} MODE TEST"}</div>
-            <div style={{fontSize:8,color:testMode?"#ddcc88":"#888888",fontFamily:"monospace",marginTop:2,lineHeight:1.4}}>{testMode?"Aucune perte ne sera appliquée à votre flotte":"Les pertes seront définitives"}</div>
+            <div style={{fontSize:12,color:testMode?"#ffeebb":"#aaaaaa",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{"\u{1F9EA} MODE TEST"}</div>
+            <div style={{fontSize:11,color:testMode?"#ddcc88":"#888888",fontFamily:"var(--gx-font)",marginTop:2,lineHeight:1.4}}>{testMode?"Aucune perte ne sera appliquée à votre flotte":"Les pertes seront définitives"}</div>
           </div>
         </div>
         
-        <button type="button" onClick={function(){if(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)onLaunch();}} disabled={!hasMilitary||totalSlotsUsed>BATTLE_QUOTA} style={{width:"100%",padding:"14px 0",borderRadius:6,border:"1px solid "+((hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"#cc6688":"#403040"),cursor:(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"pointer":"not-allowed",background:(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"linear-gradient(180deg,rgba(200,40,80,0.85),rgba(140,20,50,0.85))":"rgba(40,20,30,0.5)",color:(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"#fff":"#604050",fontFamily:"monospace",fontSize:12,letterSpacing:2.5,fontWeight:"bold",boxShadow:(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"0 0 16px rgba(220,80,100,0.4)":"none"}}>{totalSlotsUsed>BATTLE_QUOTA?"\u26A0\uFE0F QUOTA D\u00C9PASS\u00C9 \u2014 ENL\u00C8VE "+(totalSlotsUsed-BATTLE_QUOTA)+" SLOTS":(hasMilitary?"\u{1F680} LANCER L\u2019ATTAQUE":"AUCUN VAISSEAU OFFENSIF S\u00C9LECTIONN\u00C9")}</button>
+        <button type="button" onClick={function(){if(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)onLaunch();}} disabled={!hasMilitary||totalSlotsUsed>BATTLE_QUOTA} style={{width:"100%",padding:"14px 0",borderRadius:6,border:"1px solid "+((hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"#cc6688":"#403040"),cursor:(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"pointer":"not-allowed",background:(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"linear-gradient(180deg,rgba(200,40,80,0.85),rgba(140,20,50,0.85))":"rgba(40,20,30,0.5)",color:(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"#fff":"#604050",fontFamily:"var(--gx-font)",fontSize:12,letterSpacing:0.35,fontWeight:"bold",boxShadow:(hasMilitary&&totalSlotsUsed<=BATTLE_QUOTA)?"0 0 16px rgba(220,80,100,0.4)":"none"}}>{totalSlotsUsed>BATTLE_QUOTA?"\u26A0\uFE0F QUOTA D\u00C9PASS\u00C9 \u2014 ENL\u00C8VE "+(totalSlotsUsed-BATTLE_QUOTA)+" SLOTS":(hasMilitary?"\u{1F680} LANCER L\u2019ATTAQUE":"AUCUN VAISSEAU OFFENSIF S\u00C9LECTIONN\u00C9")}</button>
       </div>
     </div>
   );
@@ -10465,32 +10435,32 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
                     {alreadyColonized?"✓ COLONIE ÉTABLIE":"🌱 PLANÈTE COLONISABLE"}
                   </div>
                   {alreadyColonized?(
-                    <div style={{fontSize:10,color:"#bfe8cc",lineHeight:1.5}}>{"Tu as déjà colonisé cette planète. Gère-la depuis le menu Empire."}</div>
+                    <div style={{fontSize:12,color:"#bfe8cc",lineHeight:1.5}}>{"Tu as déjà colonisé cette planète. Gère-la depuis le menu Empire."}</div>
                   ):(
                     <div>
                       {/* Terrain preview */}
                       <div style={{marginBottom:8,padding:"6px 8px",background:"rgba(10,25,50,0.4)",borderRadius:4}}>
-                        <div style={{fontSize:8,color:"#88a0c0",letterSpacing:1.5,marginBottom:4,fontFamily:"monospace"}}>{"🗺️ RELEVÉ TERRAIN (4 ZONES)"}</div>
+                        <div style={{fontSize:11,color:"#88a0c0",letterSpacing:0.35,marginBottom:4,fontFamily:"var(--gx-font)"}}>{"🗺️ RELEVÉ TERRAIN (4 ZONES)"}</div>
                         <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
                           {Object.entries(terrainCounts).map(([name,n])=>{
                             const t=Object.values(TERRAIN_TYPES).find(tt=>tt.name===name)||{icon:"◆",color:"#888"};
                             return(
-                              <span key={name} style={{fontSize:9,padding:"2px 6px",background:t.color+"22",border:"1px solid "+t.color+"55",borderRadius:3,color:t.color,fontFamily:"monospace"}}>
+                              <span key={name} style={{fontSize:11,padding:"2px 6px",background:t.color+"22",border:"1px solid "+t.color+"55",borderRadius:3,color:t.color,fontFamily:"var(--gx-font)"}}>
                                 {t.icon+" "+name+(n>1?" ×"+n:"")}
                               </span>
                             );
                           })}
                         </div>
                       </div>
-                      <div style={{fontSize:9,color:"#c8d8ee",lineHeight:1.5,marginBottom:8}}>{"Un Vaisseau Colonisateur sera consommé pour fonder cette colonie. Elle démarrera avec 1 000 ⛏️ / 600 💎 / 200 ⚗️."}</div>
+                      <div style={{fontSize:11,color:"#c8d8ee",lineHeight:1.5,marginBottom:8}}>{"Un Vaisseau Colonisateur sera consommé pour fonder cette colonie. Elle démarrera avec 1 000 ⛏️ / 600 💎 / 200 ⚗️."}</div>
                       {/* Requirements checklist */}
-                      <div style={{fontSize:9,fontFamily:"monospace",marginBottom:8}}>
+                      <div style={{fontSize:11,fontFamily:"var(--gx-font)",marginBottom:8}}>
                         <div style={{color:qgLv>=5?"#88dd99":"#d06060",marginBottom:2}}>{(qgLv>=5?"✓":"✗")+" QG Niv 5+ ("+qgLv+")"}</div>
                         <div style={{color:hasTech?"#88dd99":"#d06060",marginBottom:2}}>{(hasTech?"✓":"✗")+" Tech Colonisation"}</div>
                         <div style={{color:hasShip?"#88dd99":"#d06060",marginBottom:2}}>{(hasShip?"✓":"✗")+" Vaisseau Colonisateur ("+((natalState.ships||{}).colonisateur||0)+")"}</div>
                         <div style={{color:!atMax?"#88dd99":"#d06060"}}>{(!atMax?"✓":"✗")+" Emplacement colonie ("+existingColonies+"/"+maxCol+")"}</div>
                       </div>
-                      <button onClick={()=>{if(canColonize)onColonize();}} disabled={!canColonize} style={{width:"100%",padding:"9px 0",borderRadius:5,border:"1px solid "+(canColonize?"rgba(100,180,255,0.6)":"#1a3050"),cursor:canColonize?"pointer":"not-allowed",background:canColonize?"linear-gradient(180deg,rgba(80,140,220,0.55),rgba(40,90,170,0.55))":"rgba(20,30,50,0.5)",color:canColonize?"#e0f0ff":"#4a6080",fontFamily:"monospace",fontSize:10,letterSpacing:2,fontWeight:"bold"}}>
+                      <button onClick={()=>{if(canColonize)onColonize();}} disabled={!canColonize} style={{width:"100%",padding:"9px 0",borderRadius:5,border:"1px solid "+(canColonize?"rgba(100,180,255,0.6)":"#1a3050"),cursor:canColonize?"pointer":"not-allowed",background:canColonize?"linear-gradient(180deg,rgba(80,140,220,0.55),rgba(40,90,170,0.55))":"rgba(20,30,50,0.5)",color:canColonize?"#e0f0ff":"#a8c0da",fontFamily:"var(--gx-font)",fontSize:12,letterSpacing:0.35,fontWeight:"bold"}}>
                         {canColonize?"🚀 FONDER LA COLONIE":(lockReason||"?").toUpperCase()}
                       </button>
                     </div>
@@ -10542,31 +10512,31 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
               var threatColor=threat==="Faible"?"#88cc66":(threat==="Modere"?"#cccc66":(threat==="Fort"?"#cc8866":"#ff5566"));
               return (
                 <div style={{marginBottom:14,padding:"10px 12px",borderRadius:6,background:"rgba(30,8,16,0.5)",border:"1px solid rgba(180,40,80,0.25)"}}>
-                  <div style={{fontSize:8,color:"#cc4488",letterSpacing:2.5,marginBottom:8,fontFamily:"monospace",display:"flex",alignItems:"center",gap:6}}>
+                  <div style={{fontSize:11,color:"#cc4488",letterSpacing:0.35,marginBottom:8,fontFamily:"var(--gx-font)",display:"flex",alignItems:"center",gap:6}}>
                     <span style={{width:12,height:1,background:"#802050"}}></span>
                     {"\u2694\uFE0F RENSEIGNEMENTS MILITAIRES"}
                     <span style={{flex:1,height:1,background:"#802050"}}></span>
                   </div>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:10,padding:"5px 0",borderBottom:"1px dashed rgba(180,40,80,0.18)"}}>
-                    <span style={{color:"#a06a8a",fontFamily:"monospace",letterSpacing:1.5,fontSize:9}}>NIVEAU MENACE</span>
-                    <span style={{color:threatColor,fontFamily:"monospace",fontSize:11,fontWeight:"bold",letterSpacing:1}}>{threat.toUpperCase()}</span>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:12,padding:"5px 0",borderBottom:"1px dashed rgba(180,40,80,0.18)"}}>
+                    <span style={{color:"#a06a8a",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontSize:11}}>NIVEAU MENACE</span>
+                    <span style={{color:threatColor,fontFamily:"var(--gx-font)",fontSize:13,fontWeight:"bold",letterSpacing:0.35}}>{threat.toUpperCase()}</span>
                   </div>
                   {fullDetails?(
                     <div>
-                      <div style={{fontSize:8,color:"#cc88aa",letterSpacing:1.5,padding:"6px 0 4px",fontFamily:"monospace",fontStyle:"italic"}}>{"\u{1F50D} Reconnaissance Exploration"}</div>
-                      {botMil.ships.chasseur>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u{1F6F8} Chasseurs"}</span><span>{botMil.ships.chasseur}</span></div>:null}
-                      {botMil.ships.cargo>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u{1F6F3}\uFE0F Cargos"}</span><span>{botMil.ships.cargo}</span></div>:null}
-                      {botMil.ships.croiseur>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u2694\uFE0F Croiseurs"}</span><span>{botMil.ships.croiseur}</span></div>:null}
-                      {botMil.ships.bombardier>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u{1F6F0}\uFE0F Bombardiers"}</span><span>{botMil.ships.bombardier}</span></div>:null}
-                      {botMil.ships.cuirasse>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u2694\uFE0F Cuirasses"}</span><span>{botMil.ships.cuirasse}</span></div>:null}
-                      {botMil.defenses.def_tourelle>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u{1F52B} Tourelles"}</span><span>{botMil.defenses.def_tourelle}</span></div>:null}
-                      {botMil.defenses.def_bouclier>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u{1F6E1}\uFE0F Boucliers"}</span><span>{botMil.defenses.def_bouclier}</span></div>:null}
-                      {botMil.defenses.def_missiles>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u{1F680} Missiles"}</span><span>{botMil.defenses.def_missiles}</span></div>:null}
-                      {botMil.defenses.def_forteresse>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"3px 0",color:"#c8a0bb",fontFamily:"monospace"}}><span>{"\u{1F3F0} Forteresses"}</span><span>{botMil.defenses.def_forteresse}</span></div>:null}
-                      <div style={{display:"flex",justifyContent:"space-between",fontSize:9,padding:"6px 0 3px",color:"#a06a8a",fontFamily:"monospace",borderTop:"1px dashed rgba(180,40,80,0.18)",marginTop:6,fontStyle:"italic"}}><span>Doctrine</span><span>{botMil.specialty==="warrior"?"Offensive":(botMil.specialty==="fortress"?"Defensive":"Equilibree")}</span></div>
+                      <div style={{fontSize:11,color:"#cc88aa",letterSpacing:0.35,padding:"6px 0 4px",fontFamily:"var(--gx-font)",fontStyle:"italic"}}>{"\u{1F50D} Reconnaissance Exploration"}</div>
+                      {botMil.ships.chasseur>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u{1F6F8} Chasseurs"}</span><span>{botMil.ships.chasseur}</span></div>:null}
+                      {botMil.ships.cargo>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u{1F6F3}\uFE0F Cargos"}</span><span>{botMil.ships.cargo}</span></div>:null}
+                      {botMil.ships.croiseur>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u2694\uFE0F Croiseurs"}</span><span>{botMil.ships.croiseur}</span></div>:null}
+                      {botMil.ships.bombardier>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u{1F6F0}\uFE0F Bombardiers"}</span><span>{botMil.ships.bombardier}</span></div>:null}
+                      {botMil.ships.cuirasse>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u2694\uFE0F Cuirasses"}</span><span>{botMil.ships.cuirasse}</span></div>:null}
+                      {botMil.defenses.def_tourelle>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u{1F52B} Tourelles"}</span><span>{botMil.defenses.def_tourelle}</span></div>:null}
+                      {botMil.defenses.def_bouclier>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u{1F6E1}\uFE0F Boucliers"}</span><span>{botMil.defenses.def_bouclier}</span></div>:null}
+                      {botMil.defenses.def_missiles>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u{1F680} Missiles"}</span><span>{botMil.defenses.def_missiles}</span></div>:null}
+                      {botMil.defenses.def_forteresse>0?<div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",color:"#c8a0bb",fontFamily:"var(--gx-font)"}}><span>{"\u{1F3F0} Forteresses"}</span><span>{botMil.defenses.def_forteresse}</span></div>:null}
+                      <div style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"6px 0 3px",color:"#a06a8a",fontFamily:"var(--gx-font)",borderTop:"1px dashed rgba(180,40,80,0.18)",marginTop:6,fontStyle:"italic"}}><span>Doctrine</span><span>{botMil.specialty==="warrior"?"Offensive":(botMil.specialty==="fortress"?"Defensive":"Equilibree")}</span></div>
                     </div>
                   ):(
-                    <div style={{fontSize:9,color:"#a06a8a",fontFamily:"monospace",padding:"8px 0 2px",lineHeight:1.5,fontStyle:"italic"}}>{"\u{1F512} Details inconnus. Choisis la branche Exploration ou developpe une techno de scan pour des renseignements precis."}</div>
+                    <div style={{fontSize:11,color:"#a06a8a",fontFamily:"var(--gx-font)",padding:"8px 0 2px",lineHeight:1.5,fontStyle:"italic"}}>{"\u{1F512} Details inconnus. Choisis la branche Exploration ou developpe une techno de scan pour des renseignements precis."}</div>
                   )}
                 </div>
               );
@@ -10579,7 +10549,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
               var canAttack=totalShips>0;
               return (
                 <div style={{marginBottom:14}}>
-                  <button onClick={function(){if(canAttack){setShowAttackModal(true);setAttackComp({chasseur:0,cargo:0,croiseur:0,bombardier:0,cuirasse:0});}}} disabled={!canAttack} style={{width:"100%",padding:"12px 0",borderRadius:6,border:"1px solid "+(canAttack?"rgba(220,80,100,0.6)":"#403040"),cursor:canAttack?"pointer":"not-allowed",background:canAttack?"linear-gradient(180deg,rgba(180,40,60,0.7),rgba(120,20,40,0.7))":"rgba(40,20,30,0.5)",color:canAttack?"#ffe0e0":"#604050",fontFamily:"monospace",fontSize:11,letterSpacing:2.5,fontWeight:"bold",boxShadow:canAttack?"0 0 12px rgba(180,40,60,0.3)":"none"}}>
+                  <button onClick={function(){if(canAttack){setShowAttackModal(true);setAttackComp({chasseur:0,cargo:0,croiseur:0,bombardier:0,cuirasse:0});}}} disabled={!canAttack} style={{width:"100%",padding:"12px 0",borderRadius:6,border:"1px solid "+(canAttack?"rgba(220,80,100,0.6)":"#403040"),cursor:canAttack?"pointer":"not-allowed",background:canAttack?"linear-gradient(180deg,rgba(180,40,60,0.7),rgba(120,20,40,0.7))":"rgba(40,20,30,0.5)",color:canAttack?"#ffe0e0":"#604050",fontFamily:"var(--gx-font)",fontSize:13,letterSpacing:0.35,fontWeight:"bold",boxShadow:canAttack?"0 0 12px rgba(180,40,60,0.3)":"none"}}>
                     {canAttack?"\u2694\uFE0F LANCER UNE ATTAQUE":"\u{1F512} AUCUN VAISSEAU MILITAIRE"}
                   </button>
                 </div>
@@ -10588,16 +10558,16 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
 
             {/* Climate — color-coded values */}
             <div style={{marginBottom:14,padding:"10px 12px",borderRadius:6,background:"rgba(8,16,30,0.5)",border:"1px solid rgba(40,80,130,0.25)"}}>
-              <div style={{fontSize:8,color:"#4a88cc",letterSpacing:2.5,marginBottom:8,fontFamily:"monospace",display:"flex",alignItems:"center",gap:6}}><span style={{width:12,height:1,background:"#2a5080"}}></span>CLIMAT<span style={{flex:1,height:1,background:"#2a5080"}}></span></div>
+              <div style={{fontSize:11,color:"#4a88cc",letterSpacing:0.35,marginBottom:8,fontFamily:"var(--gx-font)",display:"flex",alignItems:"center",gap:6}}><span style={{width:12,height:1,background:"#2a5080"}}></span>CLIMAT<span style={{flex:1,height:1,background:"#2a5080"}}></span></div>
               {[
                 ["TEMPÉRATURE",(planet.temp>0?"+":"")+planet.temp+"°C",planet.temp>60||planet.temp<-50?"#e08a50":planet.temp>-20&&planet.temp<60?"#7adda0":"#e8c878"],
                 ["EAU",planet.water+"%",planet.water>20&&planet.water<80?"#5ab8d8":"#8ab0cc"],
                 ["ATMOSPHÈRE",planet.atmos||"Aucune",planet.atmos==="Respirable"?"#7adda0":"#8ab0cc"],
                 ["LUMINOSITÉ",planet.light+"%",planet.light>20&&planet.light<80?"#e8c878":"#8ab0cc"],
               ].map((row,i,arr)=>(
-                <div key={row[0]} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:10,padding:"5px 0",borderBottom:i<arr.length-1?"1px dashed rgba(40,80,130,0.18)":"none"}}>
-                  <span style={{color:"#6a8ab0",fontFamily:"monospace",letterSpacing:1.5,fontSize:9}}>{row[0]}</span>
-                  <span style={{color:row[2]||"#c8e0ff",fontFamily:"'Share Tech Mono',monospace",fontSize:10,fontWeight:"bold"}}>{row[1]}</span>
+                <div key={row[0]} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:12,padding:"5px 0",borderBottom:i<arr.length-1?"1px dashed rgba(40,80,130,0.18)":"none"}}>
+                  <span style={{color:"#a8c0da",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontSize:11}}>{row[0]}</span>
+                  <span style={{color:row[2]||"#c8e0ff",fontFamily:"var(--gx-font)",fontSize:12,fontWeight:"bold"}}>{row[1]}</span>
                 </div>
               ))}
             </div>
@@ -10605,15 +10575,15 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
             {/* Resources — only shown for player's own planet */}
             {isPlayer&&state&&(
               <div style={{marginBottom:8,padding:"10px 12px",borderRadius:6,background:"rgba(8,16,30,0.5)",border:"1px solid rgba(40,80,130,0.25)"}}>
-                <div style={{fontSize:8,color:"#4a88cc",letterSpacing:2.5,marginBottom:8,fontFamily:"monospace",display:"flex",alignItems:"center",gap:6}}><span style={{width:12,height:1,background:"#2a5080"}}></span>RESSOURCES<span style={{flex:1,height:1,background:"#2a5080"}}></span></div>
+                <div style={{fontSize:11,color:"#4a88cc",letterSpacing:0.35,marginBottom:8,fontFamily:"var(--gx-font)",display:"flex",alignItems:"center",gap:6}}><span style={{width:12,height:1,background:"#2a5080"}}></span>RESSOURCES<span style={{flex:1,height:1,background:"#2a5080"}}></span></div>
                 {[
                   ["⛏️","MÉTAL",state.resources.metal,"#c8e0ff"],
                   ["💎","CRISTAL",state.resources.crystal,"#7adfe8"],
                   ["⚗️","DEUTÉRIUM",state.resources.deut,"#9adda0"]
                 ].map((r,i,arr)=>(
-                  <div key={r[1]} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:10,padding:"6px 0",borderBottom:i<arr.length-1?"1px dashed rgba(40,80,130,0.18)":"none"}}>
-                    <span style={{color:"#6a8ab0",fontFamily:"monospace",letterSpacing:1.5,fontSize:9,display:"flex",alignItems:"center",gap:6}}><span style={{fontSize:13}}>{r[0]}</span>{r[1]}</span>
-                    <span style={{color:r[3],fontFamily:"'Share Tech Mono',monospace",fontSize:12,fontWeight:"bold"}}>{fmt(r[2])}</span>
+                  <div key={r[1]} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:12,padding:"6px 0",borderBottom:i<arr.length-1?"1px dashed rgba(40,80,130,0.18)":"none"}}>
+                    <span style={{color:"#a8c0da",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontSize:11,display:"flex",alignItems:"center",gap:6}}><span style={{fontSize:13}}>{r[0]}</span>{r[1]}</span>
+                    <span style={{color:r[3],fontFamily:"var(--gx-font)",fontSize:12,fontWeight:"bold"}}>{fmt(r[2])}</span>
                   </div>
                 ))}
               </div>
@@ -10644,11 +10614,11 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
               })()}
             </div>)}
           {viewTab==="zones"&&(<div style={{padding:"10px 12px"}}>
-              <div style={{fontSize:8,color:"#4a88cc",letterSpacing:2.5,marginBottom:10,fontFamily:"monospace",display:"flex",alignItems:"center",gap:6}}>
+              <div style={{fontSize:11,color:"#4a88cc",letterSpacing:0.35,marginBottom:10,fontFamily:"var(--gx-font)",display:"flex",alignItems:"center",gap:6}}>
                 <span style={{width:12,height:1,background:"#2a5080"}}></span>
                 SECTEURS DÉTECTÉS
                 <span style={{flex:1,height:1,background:"#2a5080"}}></span>
-                <span style={{color:"#6a8ab0"}}>{zones.length}</span>
+                <span style={{color:"#a8c0da"}}>{zones.length}</span>
               </div>
               {zones.map(z=>{
                 const bDef=z.building&&BUILDINGS.find(b=>b.id===z.building);
@@ -10657,12 +10627,12 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
                     style={{marginBottom:6,padding:"8px 10px",borderRadius:5,background:"linear-gradient(135deg,rgba(10,20,40,0.7),rgba(6,12,26,0.85))",border:"1px solid "+(bDef?"rgba(68,170,102,0.35)":"rgba(40,80,130,0.3)"),cursor:"pointer",display:"flex",alignItems:"center",gap:8,transition:"all 0.15s"}}>
                     <span style={{fontSize:16,filter:"drop-shadow(0 0 4px rgba(100,170,230,0.4))"}}>{z.terrain&&z.terrain.icon||"🌍"}</span>
                     <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:10,color:"#c8e0ff",fontFamily:"'Share Tech Mono',monospace",letterSpacing:1,fontWeight:"bold"}}>{z.name}</div>
-                      <div style={{fontSize:8,color:"#6a8ab0",fontFamily:"monospace",letterSpacing:1.5,marginTop:1}}>{(z.type||"").toUpperCase()}</div>
+                      <div style={{fontSize:12,color:"#c8e0ff",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{z.name}</div>
+                      <div style={{fontSize:11,color:"#a8c0da",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginTop:1}}>{(z.type||"").toUpperCase()}</div>
                     </div>
                     {bDef&&<div style={{display:"flex",alignItems:"center",gap:5,padding:"3px 8px",background:"rgba(40,90,50,0.3)",border:"1px solid rgba(80,160,90,0.35)",borderRadius:3}}>
-                      <span style={{fontSize:11}}>{bDef.icon}</span>
-                      <span style={{fontSize:8,color:"#9adda0",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold"}}>{"LV"+(state&&state.buildings[bDef.id]||0)}</span>
+                      <span style={{fontSize:13}}>{bDef.icon}</span>
+                      <span style={{fontSize:11,color:"#9adda0",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"LV"+(state&&state.buildings[bDef.id]||0)}</span>
                     </div>}
                   </div>);
               })}
@@ -10698,18 +10668,18 @@ function ResBar({res,bld,zones,planet,state,onSelResource}){
   const tb=getTerrainBonuses(zones||[],planet);
   const clickable=!!onSelResource;
   const handleClick=(k)=>{if(onSelResource){AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();onSelResource(k);}};
-  return(<div style={{display:"flex",gap:12,flexWrap:"wrap",padding:"7px 12px",paddingLeft:"calc(12px + env(safe-area-inset-left,0px))",paddingRight:"calc(12px + env(safe-area-inset-right,0px))",background:"linear-gradient(180deg,rgba(6,14,28,0.98),rgba(4,10,22,0.98))",borderBottom:"1px solid #1a4060",fontFamily:"monospace",fontSize:10,alignItems:"center",flexShrink:0,letterSpacing:0.5}}>
+  return(<div className="ui-stock" style={{display:"flex",gap:12,flexWrap:"wrap",padding:"7px 12px",paddingLeft:"calc(12px + env(safe-area-inset-left,0px))",paddingRight:"calc(12px + env(safe-area-inset-right,0px))",borderBottom:"1px solid #1a4060",fontFamily:"var(--gx-font)",fontSize:12,alignItems:"center",flexShrink:0,letterSpacing:0.5}}>
       {[["⛏️",res.metal,"#c8e0ff",tb.metal,"metal"],["💎",res.crystal,"#7adfe8",tb.crystal,"crystal"],["⚗️",res.deut,"#9adda0",tb.deut,"deut"]].map(([ic,v,c,bon,k])=>(
         <div key={ic} onClick={clickable?()=>handleClick(k):undefined} style={{display:"flex",alignItems:"center",gap:5,cursor:clickable?"pointer":"default",padding:clickable?"2px 4px":0,borderRadius:4,transition:"background 0.15s"}}>
           <Icon size={15} name={k}/>
-          <span style={{color:c,fontWeight:"bold",fontFamily:"'Share Tech Mono',monospace",fontSize:11}}>{fmt(v)}</span>
-          {bon>0&&<span style={{fontSize:8,color:"#9adda0",padding:"1px 5px",background:"rgba(40,90,50,0.3)",border:"1px solid rgba(80,160,90,0.3)",borderRadius:2,letterSpacing:0.5,fontWeight:"bold"}}>{"+"+Math.round(bon*100)+"%"}</span>}
+          <span style={{color:c,fontWeight:"bold",fontFamily:"var(--gx-font)",fontSize:13}}>{fmt(v)}</span>
+          {bon>0&&<span style={{fontSize:11,color:"#9adda0",padding:"1px 5px",background:"rgba(40,90,50,0.3)",border:"1px solid rgba(80,160,90,0.3)",borderRadius:2,letterSpacing:0.5,fontWeight:"bold"}}>{"+"+Math.round(bon*100)+"%"}</span>}
         </div>
       ))}
       <div onClick={clickable?()=>handleClick("energy"):undefined} style={{display:"flex",alignItems:"center",gap:5,marginLeft:"auto",cursor:clickable?"pointer":"default",padding:clickable?"2px 4px":0,borderRadius:4}}>
         <Icon size={15} name="power"/>
-        <span style={{color:ec,fontFamily:"'Share Tech Mono',monospace",fontWeight:"bold",fontSize:11}}>{ep+"/"+en}</span>
-        {ratio<1&&<span style={{color:"#ff9050",fontSize:8,padding:"1px 5px",background:"rgba(120,50,20,0.3)",border:"1px solid rgba(200,100,50,0.35)",borderRadius:2,letterSpacing:0.5,fontWeight:"bold"}}>{Math.round(ratio*100)+"%"}</span>}
+        <span style={{color:ec,fontFamily:"var(--gx-font)",fontWeight:"bold",fontSize:13}}>{ep+"/"+en}</span>
+        {ratio<1&&<span style={{color:"#ff9050",fontSize:11,padding:"1px 5px",background:"rgba(120,50,20,0.3)",border:"1px solid rgba(200,100,50,0.35)",borderRadius:2,letterSpacing:0.5,fontWeight:"bold"}}>{Math.round(ratio*100)+"%"}</span>}
       </div>
     </div>
   );
@@ -10722,16 +10692,16 @@ function ResearchTab({state,planet,onResearch}){
   useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
   if(labLv<1){
     return(
-      <div style={{padding:"20px 18px",textAlign:"center",color:"#5a7aa0",fontFamily:"monospace"}}>
-        <div style={{fontSize:44,marginBottom:12,opacity:0.5}}>{"🔬"}</div>
-        <div style={{fontSize:13,color:"#9abcd8",marginBottom:8,fontWeight:"bold",letterSpacing:1}}>{"Aucun laboratoire détecté"}</div>
-        <div style={{fontSize:10,lineHeight:1.6,maxWidth:340,margin:"0 auto 14px"}}>{"Construis un Laboratoire (onglet Bâtiments) pour débloquer la recherche technologique."}</div>
-        <div style={{maxWidth:340,margin:"0 auto",padding:"10px 12px",background:"rgba(20,35,60,0.5)",border:"1px solid #1a3050",borderRadius:6,textAlign:"left"}}>
-          <div style={{fontSize:9,color:"#88b0dd",letterSpacing:1,fontWeight:"bold",marginBottom:6}}>{"💡 APERÇU DU SYSTÈME"}</div>
-          <div style={{fontSize:9,color:"#7a9ac0",lineHeight:1.5}}>{"• "}<span style={{color:"#9abcd8",fontWeight:"bold"}}>{"3 technologies communes"}</span>{" accessibles dès le labo construit"}</div>
-          <div style={{fontSize:9,color:"#7a9ac0",lineHeight:1.5,marginTop:3}}>{"• "}<span style={{color:"#9abcd8",fontWeight:"bold"}}>{"9 technologies de branche"}</span>{" (3 par spécialité : Éco / Mil / Exp)"}</div>
-          <div style={{fontSize:9,color:"#7a9ac0",lineHeight:1.5,marginTop:3}}>{"• Tu choisiras "}<span style={{color:"#d4a850",fontWeight:"bold"}}>{"UNE spécialité"}</span>{" via la mission « Choisis ta voie »"}</div>
-          <div style={{fontSize:9,color:"#7a9ac0",lineHeight:1.5,marginTop:3}}>{"• Monte ton labo pour "}<span style={{color:"#9abcd8",fontWeight:"bold"}}>{"réduire le temps"}</span>{" de toute recherche"}</div>
+      <div className="ui-lab ui-card">
+        <Artwork id="research"/>
+        <div>
+          <h3>Laboratoire requis</h3>
+          <p>Construis un laboratoire dans une zone libre de ta planète pour lancer tes premières recherches.</p>
+          <dl>
+            <dt>3 technologies communes</dt><dd>Accessibles dès le niveau 1.</dd>
+            <dt>9 technologies de spécialité</dt><dd>Choisis ta voie dans les missions pour accéder aux trois technologies de ta branche.</dd>
+          </dl>
+          <small>Chaque niveau du laboratoire réduit la durée des recherches.</small>
         </div>
       </div>
     );
@@ -10751,14 +10721,14 @@ function ResearchTab({state,planet,onResearch}){
     const remain=Math.max(0,Math.ceil((queue.finishAt-now)/1000));
     const pct=total>0?Math.round((elapsed/total)*100):100;
     return(
-      <div style={{margin:"6px 12px 14px",padding:"10px 12px",background:"linear-gradient(135deg,rgba(60,30,140,0.4),rgba(30,15,80,0.3))",border:"1px solid rgba(120,80,220,0.4)",borderRadius:7}}>
+      <div className="ui-card" style={{margin:"6px 12px 14px",padding:"10px 12px"}}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
           <span style={{fontSize:18}}>{tech.icon}</span>
           <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:10,color:"#c8a0ff",letterSpacing:1.5,fontWeight:"bold"}}>{"RECHERCHE EN COURS"}</div>
-            <div style={{fontSize:11,color:"#fff",fontFamily:"monospace",letterSpacing:1}}>{tech.name+" → Niv "+queue.toLevel}</div>
+            <div style={{fontSize:12,color:"#c8a0ff",letterSpacing:0.35,fontWeight:"bold"}}>{"RECHERCHE EN COURS"}</div>
+            <div style={{fontSize:13,color:"#fff",fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{tech.name+" → Niv "+queue.toLevel}</div>
           </div>
-          <div style={{fontSize:11,color:"#c8a0ff",fontFamily:"monospace",fontWeight:"bold"}}>{fmtT(remain)}</div>
+          <div style={{fontSize:13,color:"#c8a0ff",fontFamily:"var(--gx-font)",fontWeight:"bold"}}>{fmtT(remain)}</div>
         </div>
         <div style={{height:5,background:"rgba(0,0,0,0.4)",borderRadius:3,overflow:"hidden"}}>
           <div style={{width:pct+"%",height:"100%",background:"linear-gradient(90deg,#8050dd,#c080ff)",transition:"width 0.5s linear"}}/>
@@ -10779,29 +10749,29 @@ function ResearchTab({state,planet,onResearch}){
     const lockedReason=lockReason==="branch"?"Réservé à la branche "+(branchMeta[tech.branch]&&branchMeta[tech.branch].name||tech.branch):lockReason==="lab"?"Nécessite un Laboratoire Niv "+tech.labRequired:"";
     const branchColor=tech.branch&&branchMeta[tech.branch]?branchMeta[tech.branch].color:"#9abcd8";
     return(
-      <div key={tech.id} style={{padding:"10px 12px",background:locked?"rgba(8,16,30,0.4)":"rgba(10,22,40,0.7)",border:"1px solid "+(locked?"#1a2030":isQueued?"#8050dd":"#1a3050"),borderRadius:7,marginBottom:6,opacity:locked?0.55:1}}>
+      <div className="ui-card" data-locked={locked} key={tech.id} style={{padding:"10px 12px",marginBottom:6,opacity:locked?0.55:1}}>
         <div style={{display:"flex",alignItems:"flex-start",gap:10}}>
-          <span style={{fontSize:22,filter:locked?"grayscale(0.8)":"none",flexShrink:0,marginTop:1}}>{tech.icon}</span>
+            <Emblem name="lab"/>
           <div style={{flex:1,minWidth:0}}>
             <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-              <div style={{fontSize:11,color:locked?"#5a7aa0":"#c8e0ff",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1}}>{tech.name}</div>
-              {tech.branch&&<span style={{fontSize:7,padding:"1px 5px",borderRadius:3,background:branchColor+"22",border:"1px solid "+branchColor+"66",color:branchColor,letterSpacing:1,fontWeight:"bold"}}>{(branchMeta[tech.branch]&&(branchMeta[tech.branch]&&branchMeta[tech.branch].name?branchMeta[tech.branch].name:"?").toUpperCase())||(tech&&tech.branch?tech.branch:"?").toUpperCase()}</span>}
+              <div className="ui-label" style={{fontSize:13,color:locked?"#a8c0da":"#c8e0ff",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{tech.name}</div>
+              {tech.branch&&<span style={{fontSize:11,padding:"1px 5px",borderRadius:3,background:branchColor+"22",border:"1px solid "+branchColor+"66",color:branchColor,letterSpacing:0.35,fontWeight:"bold"}}>{(branchMeta[tech.branch]&&(branchMeta[tech.branch]&&branchMeta[tech.branch].name?branchMeta[tech.branch].name:"?").toUpperCase())||(tech&&tech.branch?tech.branch:"?").toUpperCase()}</span>}
             </div>
-            <div style={{fontSize:9,color:"#7a9ac0",lineHeight:1.4,marginTop:3}}>{tech.desc}</div>
+            <div style={{fontSize:11,color:"#a8c0da",lineHeight:1.4,marginTop:3}}>{tech.desc}</div>
             {locked
-              ?<div style={{fontSize:9,color:"#6a7a90",marginTop:5,fontStyle:"italic"}}>{"🔒 "+lockedReason}</div>
+              ?<div style={{fontSize:11,color:"#6a7a90",marginTop:5,fontStyle:"italic"}}>{"🔒 "+lockedReason}</div>
               :<div style={{display:"flex",alignItems:"center",gap:8,marginTop:6,flexWrap:"wrap"}}>
-                <span style={{fontSize:9,color:"#9abcd8",fontFamily:"monospace",padding:"2px 6px",background:"rgba(0,0,0,0.3)",borderRadius:3}}>{"Niv "+lv+"/"+tech.maxLevel}</span>
-                {!maxed&&cost&&<span style={{fontSize:9,color:canAfford?"#9abcd8":"#a05050",fontFamily:"monospace"}}>{"⛏️ "+fmt(cost.metal)+" 💎 "+fmt(cost.crystal)+(cost.deut>0?" ⚗️ "+fmt(cost.deut):"")}</span>}
-                {!maxed&&<span style={{fontSize:9,color:"#7a9ac0",fontFamily:"monospace"}}>{"⏱ "+fmtT(secs)}</span>}
+                <span style={{fontSize:11,color:"#9abcd8",fontFamily:"var(--gx-font)",padding:"2px 6px",background:"rgba(0,0,0,0.3)",borderRadius:3}}>{"Niv "+lv+"/"+tech.maxLevel}</span>
+                {!maxed&&cost&&<span style={{fontSize:11,color:canAfford?"#9abcd8":"#ffa999",fontFamily:"var(--gx-font)"}}>{"⛏️ "+fmt(cost.metal)+" 💎 "+fmt(cost.crystal)+(cost.deut>0?" ⚗️ "+fmt(cost.deut):"")}</span>}
+                {!maxed&&<span style={{fontSize:11,color:"#a8c0da",fontFamily:"var(--gx-font)"}}>{"⏱ "+fmtT(secs)}</span>}
               </div>
             }
           </div>
         </div>
         {!locked&&(
           maxed
-            ?<div style={{marginTop:8,padding:"6px 10px",background:"rgba(40,80,55,0.35)",border:"1px solid #44aa66",borderRadius:5,fontSize:9,color:"#88ee99",textAlign:"center",letterSpacing:1.5,fontWeight:"bold"}}>{"✓ NIVEAU MAXIMUM"}</div>
-            :<button onClick={()=>{if(!blocked)onResearch(tech,lv);}} disabled={blocked} style={{marginTop:8,width:"100%",padding:"7px 0",border:"none",borderRadius:5,background:blocked?"rgba(20,30,50,0.6)":"linear-gradient(180deg,rgba(80,50,180,0.5),rgba(60,30,140,0.4))",color:blocked?"#3a5070":"#fff",fontSize:9,fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold",cursor:blocked?"not-allowed":"pointer"}}>{
+            ?<div style={{marginTop:8,padding:"6px 10px",background:"rgba(40,80,55,0.35)",border:"1px solid #44aa66",borderRadius:5,fontSize:11,color:"#88ee99",textAlign:"center",letterSpacing:0.35,fontWeight:"bold"}}>{"✓ NIVEAU MAXIMUM"}</div>
+            :<button onClick={()=>{if(!blocked)onResearch(tech,lv);}} disabled={blocked} style={{marginTop:8,width:"100%",padding:"7px 0",border:"none",borderRadius:5,background:blocked?"rgba(20,30,50,0.6)":"linear-gradient(180deg,rgba(80,50,180,0.5),rgba(60,30,140,0.4))",color:blocked?"#3a5070":"#fff",fontSize:11,fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold",cursor:blocked?"not-allowed":"pointer"}}>{
                 queue?(isQueued?"EN COURS…":"OCCUPÉ"):(canAfford?"RECHERCHER":"RESSOURCES INSUFFISANTES")
               }</button>
         )}
@@ -10811,44 +10781,44 @@ function ResearchTab({state,planet,onResearch}){
   return(
     <div style={{padding:"6px 4px 14px"}}>
       <div style={{padding:"4px 8px 8px",marginBottom:8,borderBottom:"1px solid #0d2035",display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-        <div style={{fontSize:9,color:"#5a7aa0",letterSpacing:1.5,fontFamily:"monospace"}}>{"🔬 LABORATOIRE NIV "+labLv+" — −"+Math.round((1-1/(1+labLv*0.5))*100)+"% temps"}</div>
-        {bm&&<div style={{fontSize:8,padding:"2px 6px",borderRadius:3,background:bm.color+"22",border:"1px solid "+bm.color+"66",color:bm.color,fontFamily:"monospace",letterSpacing:1,fontWeight:"bold"}}>{"BRANCHE "+(bm&&bm.name?bm.name:"?").toUpperCase()}</div>}
+        <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,fontFamily:"var(--gx-font)"}}>{"🔬 LABORATOIRE NIV "+labLv+" — −"+Math.round((1-1/(1+labLv*0.5))*100)+"% temps"}</div>
+        {bm&&<div style={{fontSize:11,padding:"2px 6px",borderRadius:3,background:bm.color+"22",border:"1px solid "+bm.color+"66",color:bm.color,fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold"}}>{"BRANCHE "+(bm&&bm.name?bm.name:"?").toUpperCase()}</div>}
       </div>
       {/* Educational intro — always shown, compact */}
-      <div style={{margin:"0 8px 10px",padding:"8px 10px",background:"linear-gradient(135deg,rgba(30,50,90,0.35),rgba(20,30,60,0.25))",border:"1px solid rgba(80,120,200,0.3)",borderRadius:6}}>
-        <div style={{fontSize:9,color:"#88b0dd",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold",marginBottom:4}}>{"💡 COMMENT ÇA MARCHE"}</div>
-        <div style={{fontSize:9,color:"#9abcd8",lineHeight:1.5}}>{"Monte ton labo pour réduire le temps de recherche. Les 3 technologies communes sont toujours accessibles. Les 9 technologies de branche (3 par branche) ne sont disponibles qu'après avoir choisi ta spécialisation via la mission "}<span style={{color:"#d4a850",fontWeight:"bold"}}>{"« Choisis ta voie »"}</span>{"."}</div>
+      <div className="ui-card" style={{margin:"0 8px 10px",padding:"8px 10px"}}>
+        <div style={{fontSize:11,color:"#88b0dd",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold",marginBottom:4}}>{"💡 COMMENT ÇA MARCHE"}</div>
+        <div style={{fontSize:11,color:"#9abcd8",lineHeight:1.5}}>{"Monte ton labo pour réduire le temps de recherche. Les 3 technologies communes sont toujours accessibles. Les 9 technologies de branche (3 par branche) ne sont disponibles qu'après avoir choisi ta spécialisation via la mission "}<span style={{color:"#d4a850",fontWeight:"bold"}}>{"« Choisis ta voie »"}</span>{"."}</div>
       </div>
       {renderActive()}
       {/* Branch choice prompt — shown only when branch not yet chosen */}
       {!branch&&(
-        <div style={{margin:"0 8px 12px",padding:"10px 12px",background:"linear-gradient(135deg,rgba(140,100,40,0.3),rgba(90,60,20,0.2))",border:"1px solid rgba(212,168,80,0.5)",borderRadius:7}}>
-          <div style={{fontSize:10,color:"#ffd080",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold",marginBottom:5}}>{"⚜️ SPÉCIALISATION NON CHOISIE"}</div>
-          <div style={{fontSize:9,color:"#e8c890",lineHeight:1.5,marginBottom:6}}>{"Complète la mission "}<span style={{color:"#ffd080",fontWeight:"bold"}}>{"« Choisis ta voie »"}</span>{" (onglet Missions) pour débloquer l'une des 3 branches ci-dessous. Ce choix est "}<span style={{fontWeight:"bold",color:"#ffaa60"}}>{"définitif"}</span>{"."}</div>
+        <div className="ui-card" style={{margin:"0 8px 12px",padding:"10px 12px"}}>
+          <div style={{fontSize:12,color:"#ffd080",fontFamily:"var(--gx-font)",letterSpacing:0.35,fontWeight:"bold",marginBottom:5}}>{"⚜️ SPÉCIALISATION NON CHOISIE"}</div>
+          <div style={{fontSize:11,color:"#e8c890",lineHeight:1.5,marginBottom:6}}>{"Complète la mission "}<span style={{color:"#ffd080",fontWeight:"bold"}}>{"« Choisis ta voie »"}</span>{" (onglet Missions) pour débloquer l'une des 3 branches ci-dessous. Ce choix est "}<span style={{fontWeight:"bold",color:"#ffaa60"}}>{"définitif"}</span>{"."}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:5}}>
             <div style={{padding:"5px 6px",background:"rgba(212,168,80,0.12)",border:"1px solid rgba(212,168,80,0.35)",borderRadius:4,textAlign:"center"}}>
               <div style={{fontSize:14,marginBottom:2}}>{"💰"}</div>
-              <div style={{fontSize:8,color:"#d4a850",fontWeight:"bold",letterSpacing:1}}>{"ÉCONOMIQUE"}</div>
-              <div style={{fontSize:7,color:"#a88840",lineHeight:1.3,marginTop:2}}>{"Production et coûts de construction"}</div>
+              <div style={{fontSize:11,color:"#d4a850",fontWeight:"bold",letterSpacing:0.35}}>{"ÉCONOMIQUE"}</div>
+              <div style={{fontSize:11,color:"#a88840",lineHeight:1.3,marginTop:2}}>{"Production et coûts de construction"}</div>
             </div>
             <div style={{padding:"5px 6px",background:"rgba(212,96,96,0.12)",border:"1px solid rgba(212,96,96,0.35)",borderRadius:4,textAlign:"center"}}>
               <div style={{fontSize:14,marginBottom:2}}>{"⚔️"}</div>
-              <div style={{fontSize:8,color:"#d46060",fontWeight:"bold",letterSpacing:1}}>{"MILITAIRE"}</div>
-              <div style={{fontSize:7,color:"#a84848",lineHeight:1.3,marginTop:2}}>{"Combat et production de vaisseaux"}</div>
+              <div style={{fontSize:11,color:"#d46060",fontWeight:"bold",letterSpacing:0.35}}>{"MILITAIRE"}</div>
+              <div style={{fontSize:11,color:"#a84848",lineHeight:1.3,marginTop:2}}>{"Combat et production de vaisseaux"}</div>
             </div>
             <div style={{padding:"5px 6px",background:"rgba(96,160,212,0.12)",border:"1px solid rgba(96,160,212,0.35)",borderRadius:4,textAlign:"center"}}>
               <div style={{fontSize:14,marginBottom:2}}>{"🔭"}</div>
-              <div style={{fontSize:8,color:"#60a0d4",fontWeight:"bold",letterSpacing:1}}>{"EXPLORATION"}</div>
-              <div style={{fontSize:7,color:"#4880a8",lineHeight:1.3,marginTop:2}}>{"Vitesse et portée des flottes"}</div>
+              <div style={{fontSize:11,color:"#60a0d4",fontWeight:"bold",letterSpacing:0.35}}>{"EXPLORATION"}</div>
+              <div style={{fontSize:11,color:"#4880a8",lineHeight:1.3,marginTop:2}}>{"Vitesse et portée des flottes"}</div>
             </div>
           </div>
         </div>
       )}
       <div style={{padding:"0 8px"}}>
-        <div style={{fontSize:8,color:"#4a88cc",letterSpacing:2,marginBottom:6,fontFamily:"monospace"}}>{"━━ TECHNOLOGIES COMMUNES ━━"}</div>
+        <div style={{fontSize:11,color:"#4a88cc",letterSpacing:0.35,marginBottom:6,fontFamily:"var(--gx-font)"}}>{"━━ TECHNOLOGIES COMMUNES ━━"}</div>
         {commonTechs.map(t=>renderTech(t))}
         {myBranchTechs.length>0&&<div>
-          <div style={{fontSize:8,color:"#4a88cc",letterSpacing:2,margin:"14px 0 6px",fontFamily:"monospace"}}>{"━━ TECHNOLOGIES "+(bm?(bm&&bm.name?bm.name:"?").toUpperCase():"BRANCHE")+" ━━"}</div>
+          <div style={{fontSize:11,color:"#4a88cc",letterSpacing:0.35,margin:"14px 0 6px",fontFamily:"var(--gx-font)"}}>{"━━ TECHNOLOGIES "+(bm?(bm&&bm.name?bm.name:"?").toUpperCase():"BRANCHE")+" ━━"}</div>
           {myBranchTechs.map(t=>renderTech(t))}
         </div>}
         {/* Locked branches — now grouped by branch with labeled section */}
@@ -10861,8 +10831,8 @@ function ResearchTab({state,planet,onResearch}){
             const isChosenOther=branch&&branch!==bk; // user picked a different branch
             return(
               <div key={bk}>
-                <div style={{fontSize:8,color:meta.color,letterSpacing:2,margin:"14px 0 4px",fontFamily:"monospace",opacity:0.75}}>{"━━ BRANCHE "+(meta&&meta.name?meta.name:"?").toUpperCase()+" "+(isChosenOther?"(non choisie)":"(verrouillée)")+" ━━"}</div>
-                <div style={{fontSize:8,color:"#4a5a70",fontStyle:"italic",marginBottom:6,paddingLeft:2}}>{isChosenOther?"Tu as choisi une autre spécialisation — ces technologies resteront inaccessibles.":"Débloque en choisissant cette spécialisation via la mission « Choisis ta voie »."}</div>
+                <div style={{fontSize:11,color:meta.color,letterSpacing:0.35,margin:"14px 0 4px",fontFamily:"var(--gx-font)",opacity:0.75}}>{"━━ BRANCHE "+(meta&&meta.name?meta.name:"?").toUpperCase()+" "+(isChosenOther?"(non choisie)":"(verrouillée)")+" ━━"}</div>
+                <div style={{fontSize:11,color:"#4a5a70",fontStyle:"italic",marginBottom:6,paddingLeft:2}}>{isChosenOther?"Tu as choisi une autre spécialisation — ces technologies resteront inaccessibles.":"Débloque en choisissant cette spécialisation via la mission « Choisis ta voie »."}</div>
                 {byBranch[bk].map(t=>renderTech(t))}
               </div>
             );
@@ -10877,10 +10847,10 @@ function ResearchTab({state,planet,onResearch}){
 // Uses instant construction (no queue) for V1 simplicity
 function OrbitalTab({state,onBuildOrbital}){
   return (
-    <div style={{display:"flex",flexDirection:"column",gap:8}}>
-      <div style={{padding:10,background:"rgba(80,30,30,0.3)",border:"1px solid #aa5566",borderRadius:8,marginBottom:8}}>
-        <div style={{fontSize:11,color:"#ffaabb",fontFamily:"monospace",letterSpacing:1,fontWeight:"bold",marginBottom:4}}>{"\u{1F6F0}\uFE0F STRUCTURES ORBITALES"}</div>
-        <div style={{fontSize:9,color:"#cc8899",lineHeight:1.4}}>{"Construis des installations en orbite : production militaire et defenses planetaires. Construction instantanee, paye et c\u2019est construit."}</div>
+    <div className="ui-grid ui-orbit">
+      <div className="ui-card" style={{padding:10,marginBottom:8}}>
+        <div className="ui-label">Structures orbitales</div>
+        <div>Les installations sont opérationnelles dès la validation de la construction.</div>
       </div>
       {ORBITAL_BUILDINGS.map(function(b){
         var isDefense=b.kind==="defense"||b.kind==="defense_consumable";
@@ -10903,21 +10873,21 @@ function OrbitalTab({state,onBuildOrbital}){
         // Color based on kind
         var borderColor=b.kind==="production"?"#aa66ff":(b.kind==="defense_consumable"?"#cc8855":"#ee5566");
         return (
-          <div key={b.id} style={{padding:10,background:"rgba(15,10,25,0.85)",border:"1px solid "+borderColor+"55",borderRadius:8}}>
+          <div className="ui-card" key={b.id} style={{padding:10}}>
             <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
-              <span style={{fontSize:24,filter:"drop-shadow(0 0 6px "+borderColor+"77)"}}>{b.icon}</span>
+            <Emblem name="planet"/>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:11,color:"#fff",fontFamily:"monospace",fontWeight:"bold"}}>{b.name}</div>
-                <div style={{fontSize:9,color:"#9abcd8",fontFamily:"monospace",marginTop:2}}>{isDefense?("Quantite : "+curLv+" / "+b.maxQuantity):("Niveau : "+curLv+(b.maxLevel?(" / "+b.maxLevel):""))}</div>
+                <div className="ui-label" style={{fontSize:13,color:"#fff",fontFamily:"var(--gx-font)",fontWeight:"bold"}}>{b.name}</div>
+                <div style={{fontSize:11,color:"#9abcd8",fontFamily:"var(--gx-font)",marginTop:2}}>{isDefense?("Quantite : "+curLv+" / "+b.maxQuantity):("Niveau : "+curLv+(b.maxLevel?(" / "+b.maxLevel):""))}</div>
               </div>
             </div>
-            <div style={{fontSize:8,color:"#7a8aa8",fontFamily:"monospace",lineHeight:1.4,marginBottom:8}}>{b.desc}</div>
-            <div style={{display:"flex",gap:6,fontSize:8,color:"#aaccdd",fontFamily:"monospace",marginBottom:8}}>
-              {cost.metal>0?<span>{"M:"+cost.metal}</span>:null}
-              {cost.crystal>0?<span>{"C:"+cost.crystal}</span>:null}
-              {cost.deut>0?<span>{"D:"+cost.deut}</span>:null}
+            <div style={{fontSize:11,color:"#aec2da",fontFamily:"var(--gx-font)",lineHeight:1.4,marginBottom:8}}>{b.desc}</div>
+            <div style={{display:"flex",gap:6,fontSize:11,color:"#aaccdd",fontFamily:"var(--gx-font)",marginBottom:8}}>
+              {cost.metal>0?<span><Icon name="metal" size={14}/> {fmt(cost.metal)}</span>:null}
+              {cost.crystal>0?<span><Icon name="crystal" size={14}/> {fmt(cost.crystal)}</span>:null}
+              {cost.deut>0?<span><Icon name="deut" size={14}/> {fmt(cost.deut)}</span>:null}
             </div>
-            <button onClick={function(){if(btnEnabled){AudioEngine.safeClick&&AudioEngine.safeClick();onBuildOrbital(b.id);}}} disabled={!btnEnabled} style={{width:"100%",padding:"8px 0",background:btnEnabled?("linear-gradient(135deg,"+borderColor+"99,"+borderColor+"55)"):"rgba(20,15,25,0.6)",border:"1px solid "+(btnEnabled?borderColor:"#333"),borderRadius:6,color:btnEnabled?"#fff":"#666",fontSize:10,fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,cursor:btnEnabled?"pointer":"not-allowed"}}>{statusText}</button>
+            <button onClick={function(){if(btnEnabled){AudioEngine.safeClick&&AudioEngine.safeClick();onBuildOrbital(b.id);}}} disabled={!btnEnabled} style={{width:"100%",padding:"8px 0",background:btnEnabled?("linear-gradient(135deg,"+borderColor+"99,"+borderColor+"55)"):"rgba(20,15,25,0.6)",border:"1px solid "+(btnEnabled?borderColor:"#333"),borderRadius:6,color:btnEnabled?"#fff":"#666",fontSize:12,fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35,cursor:btnEnabled?"pointer":"not-allowed"}}>{statusText}</button>
           </div>
         );
       })}
@@ -10941,32 +10911,32 @@ function BuildTab({state,planet,onBuild}){
   const qgBtnText=state.queue?"FILE OCCUPEE":!qgCanAfford?"RESSOURCES INSUF.":"AMELIORER LE QG";
   const qgRemain=Math.max(0,Math.round(((state.queue&&state.queue.finishAt)||0)-now)/1000);
   return(<div>
-      <div style={{marginBottom:10,padding:12,borderRadius:12,background:"#07101e",border:"2px solid "+qgBorderColor}}>
+      <div className="ui-hq ui-card" style={{marginBottom:10,padding:12}}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-          <span style={{fontSize:22}}>{"🏛️"}</span>
+            <Emblem name="empire"/>
           <div style={{flex:1}}>
-            <div style={{fontSize:11,color:"#c8e0ff",fontFamily:"monospace"}}>{"Quartier General"}</div>
-            <div style={{fontSize:8,color:"#2a5a8a"}}>{"Niveau "}{qgLv}{" — Cout x3"}</div>
+            <div className="ui-label" style={{fontSize:13,color:"#c8e0ff",fontFamily:"var(--gx-font)"}}>{"Quartier général"}</div>
+            <div style={{fontSize:11,color:"#a3bdd8"}}>{"Niveau "}{qgLv}{" — Coût ×3"}</div>
           </div>
-          <div style={{fontSize:18,padding:"1px 8px",borderRadius:6,background:"rgba(30,70,150,.3)",color:"#5599ee",fontFamily:"monospace"}}>{qgLv}</div>
+          <div style={{fontSize:18,padding:"1px 8px",borderRadius:6,background:"rgba(30,70,150,.3)",color:"#5599ee",fontFamily:"var(--gx-font)"}}>{qgLv}</div>
         </div>
-        <div style={{fontSize:8,marginBottom:6,display:"flex",gap:5,flexWrap:"wrap"}}>
-          {qgCost.metal>0&&<span style={{color:state.resources.metal>=qgCost.metal?"#7090b8":"#803030"}}>{"⛏️ "}{fmt(qgCost.metal)}</span>}
-          {qgCost.crystal>0&&<span style={{color:state.resources.crystal>=qgCost.crystal?"#40a8c8":"#803030"}}>{"💎 "}{fmt(qgCost.crystal)}</span>}
-          {qgCost.deut>0&&<span style={{color:state.resources.deut>=qgCost.deut?"#40c890":"#803030"}}>{"⚗️ "}{fmt(qgCost.deut)}</span>}
-          <span style={{color:"#2a4060",marginLeft:"auto"}}>{"⏱ "}{fmtT(bTime(qgDef,qgLv,rl,planet,state,state&&state.zones))}</span>
+        <div style={{fontSize:11,marginBottom:6,display:"flex",gap:5,flexWrap:"wrap"}}>
+          {qgCost.metal>0&&<span style={{color:state.resources.metal>=qgCost.metal?"#a8c0da":"#ffa999"}}><Icon name="metal" size={14}/> {fmt(qgCost.metal)}</span>}
+          {qgCost.crystal>0&&<span style={{color:state.resources.crystal>=qgCost.crystal?"#40a8c8":"#ffa999"}}><Icon name="crystal" size={14}/> {fmt(qgCost.crystal)}</span>}
+          {qgCost.deut>0&&<span style={{color:state.resources.deut>=qgCost.deut?"#40c890":"#ffa999"}}><Icon name="deut" size={14}/> {fmt(qgCost.deut)}</span>}
+          <span style={{color:"#a8c0da",marginLeft:"auto"}}>{"⏱ "}{fmtT(bTime(qgDef,qgLv,rl,planet,state,state&&state.zones))}</span>
         </div>
-        {qgInQueue&&<div style={{fontSize:9,color:"#4a9adf",textAlign:"center",padding:"5px 0"}}>{"Construction QG... "}{fmtT(qgRemain)}</div>}
-        {!qgInQueue&&<button onClick={()=>{AudioEngine.safeClick();onBuild(qgDef,qgLv);}} disabled={!qgCanAfford||!!state.queue} style={{width:"100%",padding:"7px 0",borderRadius:7,border:"none",cursor:qgCanAfford&&!state.queue?"pointer":"not-allowed",background:qgBtnBg,color:qgBtnColor,fontSize:9,fontFamily:"monospace",letterSpacing:1}}>{qgBtnText}</button>}
+        {qgInQueue&&<div style={{fontSize:11,color:"#4a9adf",textAlign:"center",padding:"5px 0"}}>{"Construction QG... "}{fmtT(qgRemain)}</div>}
+        {!qgInQueue&&<button onClick={()=>{AudioEngine.safeClick();onBuild(qgDef,qgLv);}} disabled={!qgCanAfford||!!state.queue} style={{width:"100%",padding:"7px 0",borderRadius:7,border:"none",cursor:qgCanAfford&&!state.queue?"pointer":"not-allowed",background:qgBtnBg,color:qgBtnColor,fontSize:11,fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{qgBtnText}</button>}
       </div>
       {BUILDINGS.filter(b=>b.id!=="qg"&&(state.buildings[b.id]||0)>0).length===0&&(
-        <div style={{padding:"18px 14px",margin:"4px 0",borderRadius:10,background:"rgba(10,22,40,0.5)",border:"1px dashed #1a3050",textAlign:"center",color:"#6a8ab0",fontFamily:"monospace"}}>
-          <div style={{fontSize:28,marginBottom:10,opacity:0.6}}>{"🏗️"}</div>
-          <div style={{fontSize:11,color:"#9abcd8",marginBottom:6,fontWeight:"bold",letterSpacing:1}}>{"Aucun bâtiment construit"}</div>
-          <div style={{fontSize:9,lineHeight:1.6,maxWidth:300,margin:"0 auto"}}>{"Pour construire ton premier bâtiment, retourne sur la planète 3D et tape sur un continent pour placer un bâtiment dans une zone."}</div>
+        <div className="ui-card" style={{padding:"18px 14px",margin:"4px 0",textAlign:"center",color:"#a8c0da",fontFamily:"var(--gx-font)"}}>
+            <Emblem name="empire"/>
+          <div style={{fontSize:13,color:"#9abcd8",marginBottom:6,fontWeight:"bold",letterSpacing:0.35}}>{"Aucun bâtiment construit"}</div>
+          <div style={{fontSize:11,lineHeight:1.6,maxWidth:300,margin:"0 auto"}}>{"Pour construire ton premier bâtiment, retourne sur la planète 3D et tape sur un continent pour placer un bâtiment dans une zone."}</div>
         </div>
       )}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(160px,1fr))",gap:6}}>
+      <div className="ui-grid">
         {BUILDINGS.filter(b=>b.id!=="qg"&&(state.buildings[b.id]||0)>0).map(b=>{
           const lv=state.buildings[b.id]||0;
           const cost=bCost(b,lv,planet);
@@ -10980,21 +10950,21 @@ function BuildTab({state,planet,onBuild}){
           const btnBg=afford&&!otherQ?"linear-gradient(135deg,#1a4070,#0d2860)":"#0a1828";
           const btnColor=afford&&!otherQ?"#77aadd":"#1e3050";
           const remain=Math.max(0,Math.round(((state.queue&&state.queue.finishAt)||0)-now)/1000);
-          return(<div key={b.id} style={{background:"#070f1e",border:"1px solid "+cardBorder,borderRadius:9,padding:9}}>
+          return(<div className="ui-card" key={b.id} data-queued={!!inQ}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:3}}>
-                <div style={{fontSize:10,color:"#9abcd8",fontFamily:"monospace"}}>{b.icon}{" "}{b.name}</div>
-                <div style={{fontSize:12,padding:"1px 6px",borderRadius:4,background:"#0a1828",color:"#4a7aaa",fontFamily:"monospace"}}>{lv}</div>
+                <div className="ui-label" style={{fontSize:12,color:"#9abcd8",fontFamily:"var(--gx-font)"}}><Icon name={b.produces==="energy"?"power":resources[b.produces]?b.produces:"empire"}/> {b.name}</div>
+                <div style={{fontSize:12,padding:"1px 6px",borderRadius:4,background:"#0a1828",color:"#96c9fd",fontFamily:"var(--gx-font)"}}>{lv}</div>
               </div>
-              <div style={{fontSize:8,color:bon>0?"#40c870":"#3a6a4a",marginBottom:3}}>{info}{bon>0?" ✓":""}</div>
-              {zb&&<div style={{fontSize:7,color:"#3a7a54",marginBottom:3}}>{zb.terrain&&zb.terrain.icon}{" "}{zb.name}</div>}
-              <div style={{fontSize:8,marginBottom:5,display:"flex",gap:4,flexWrap:"wrap"}}>
-                {cost.metal>0&&<span style={{color:state.resources.metal>=cost.metal?"#7090b8":"#803030"}}>{"⛏️"}{fmt(cost.metal)}</span>}
-                {cost.crystal>0&&<span style={{color:state.resources.crystal>=cost.crystal?"#40a8c8":"#803030"}}>{"💎"}{fmt(cost.crystal)}</span>}
-                {cost.deut>0&&<span style={{color:state.resources.deut>=cost.deut?"#40c890":"#803030"}}>{"⚗️"}{fmt(cost.deut)}</span>}
-                <span style={{color:"#2a4060",marginLeft:"auto"}}>{"⏱"}{fmtT(bTime(b,lv,rl,planet,state,state&&state.zones))}</span>
+              <div style={{fontSize:11,color:bon>0?"#40c870":"#98c4ae",marginBottom:3}}>{info}{bon>0?" ✓":""}</div>
+              {zb&&<div style={{fontSize:11,color:"#91d5b0",marginBottom:3}}>{zb.terrain&&zb.terrain.icon}{" "}{zb.name}</div>}
+              <div style={{fontSize:11,marginBottom:5,display:"flex",gap:4,flexWrap:"wrap"}}>
+                {cost.metal>0&&<span style={{color:state.resources.metal>=cost.metal?"#a8c0da":"#ffa999"}}><Icon name="metal" size={14}/> {fmt(cost.metal)}</span>}
+                {cost.crystal>0&&<span style={{color:state.resources.crystal>=cost.crystal?"#40a8c8":"#ffa999"}}><Icon name="crystal" size={14}/> {fmt(cost.crystal)}</span>}
+                {cost.deut>0&&<span style={{color:state.resources.deut>=cost.deut?"#40c890":"#ffa999"}}><Icon name="deut" size={14}/> {fmt(cost.deut)}</span>}
+                <span style={{color:"#a8c0da",marginLeft:"auto"}}>{"⏱"}{fmtT(bTime(b,lv,rl,planet,state,state&&state.zones))}</span>
               </div>
-              {inQ&&<div style={{fontSize:8,color:"#4a9adf",textAlign:"center",padding:"4px 0"}}>{"🔧 "}{fmtT(remain)}</div>}
-              {!inQ&&<button onClick={()=>{AudioEngine.safeClick();onBuild(b,lv);}} disabled={!afford||otherQ} style={{width:"100%",padding:"5px 0",borderRadius:5,border:"none",cursor:afford&&!otherQ?"pointer":"not-allowed",background:btnBg,color:btnColor,fontSize:8,fontFamily:"monospace"}}>{otherQ?"OCCUPEE":"AMELIORER"}</button>}
+              {inQ&&<div style={{fontSize:11,color:"#4a9adf",textAlign:"center",padding:"4px 0"}}>{"🔧 "}{fmtT(remain)}</div>}
+              {!inQ&&<button onClick={()=>{AudioEngine.safeClick();onBuild(b,lv);}} disabled={!afford||otherQ} style={{width:"100%",padding:"5px 0",borderRadius:5,border:"none",cursor:afford&&!otherQ?"pointer":"not-allowed",background:btnBg,color:btnColor,fontSize:11,fontFamily:"var(--gx-font)"}}>{otherQ?"OCCUPEE":"AMELIORER"}</button>}
             </div>
           );
         })}
@@ -11006,45 +10976,43 @@ function ShipsTab({state,planet,onBuildShip}){
   const[now,setNow]=useState(Date.now()),[qty,setQty]=useState({});
   useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
   const hl=state.buildings.hangar||0;
-  return(<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(160px,1fr))",gap:6}}>
+  return(<div className="ui-grid">
       {SHIPS.map(s=>{
         // Check building requirements (hangar, qg, etc.)
         const bldOk=Object.entries(s.req).every(([k,v])=>((state.buildings[k]||0)>=v)||((state.orbitalBuildings&&state.orbitalBuildings[k]||0)>=v));
         // Check tech requirement (if any)
         const techOk=!s.techReq||getTechLevel(state,s.techReq)>=1;
         const ul=bldOk&&techOk;
-        // Build a readable req string for locked ships
-        let reqStr="";
-        if(!techOk)reqStr="🔬 "+(TECHNOLOGIES.find(t=>t.id===s.techReq)||{}).name;
-        else if(!bldOk){
-          const missing=Object.entries(s.req).filter(([k,v])=>(state.buildings[k]||0)<v);
-          if(missing.length===1&&missing[0][0]==="hangar")reqStr="H"+missing[0][1];
-          else reqStr=missing.map(([k,v])=>(k==="qg"?"QG":k==="hangar"?"H":k.slice(0,3).toUpperCase())+v).join(" ");
-        }
+        const requirements=Object.entries(s.req).filter(([k,v])=>
+          (state.buildings[k]||0)<v&&(state.orbitalBuildings?.[k]||0)<v
+        ).map(([k,v])=>{
+          const building=BUILDINGS.find(b=>b.id===k)||ORBITAL_BUILDINGS.find(b=>b.id===k);
+          return (k==="qg"?"QG":building?.name||k)+" niv. "+v;
+        });
+        if(!techOk)requirements.push(TECHNOLOGIES.find(t=>t.id===s.techReq)?.name||s.techReq);
         const q=qty[s.id]||1;
         const _sc=sCost(s,state,planet);const tc={metal:_sc.metal*q,crystal:_sc.crystal*q,deut:_sc.deut*q};
         const can=ul&&canAfford(state.resources,tc)&&!state.queue;
         const inQ=state.queue&&state.queue.id===s.id;
-        return(<div key={s.id} style={{background:"#070f1e",border:"1px solid "+(inQ?"#1a5080":ul?"#0d2035":"#070e1a"),borderRadius:9,padding:9,opacity:ul?1:0.5}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-              <div style={{fontSize:10,color:"#9abcd8",fontFamily:"monospace"}}>{s.icon}{" "}{s.name}</div>
-              {!ul?<span style={{fontSize:7,color:"#804040",padding:"1px 4px",border:"1px solid #401010",borderRadius:3,maxWidth:90,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={reqStr}>{reqStr}</span>:<span style={{fontSize:9,color:"#2a4060"}}>{"x"}{state.ships[s.id]||0}</span>}
-            </div>
-            <div style={{fontSize:8,color:"#2a4a6a",marginBottom:4}}>{"⚔️"}{s.attack}{" 🛡"}{s.shield}{" 📦"}{fmt(s.cargo)}{s.isColonyShip?" 🌱":""}</div>
+        return(<div className="ui-card ui-vessel" key={s.id} data-locked={!ul} data-queued={!!inQ}>
+            <header><Artwork id="ships"/><div><strong>{s.name}</strong>
+              {!ul?<small><Icon name="lock" size={12}/>{requirements.join(" · ")}</small>:<small>En service · {state.ships[s.id]||0}</small>}
+            </div></header>
+            <div className="ui-attributes"><span>Attaque <b>{s.attack}</b></span><span>Bouclier <b>{s.shield}</b></span><span>Soute <b>{fmt(s.cargo)}</b></span></div>
             {ul&&(
               <div>
                 <div style={{display:"flex",alignItems:"center",gap:4,marginBottom:5}}>
-                  <button onClick={()=>setQty(c=>({...c,[s.id]:Math.max(1,(c[s.id]||1)-1)}))} style={{width:22,height:22,borderRadius:4,border:"1px solid #0d2035",background:"#0a1828",color:"#4a7aaa",cursor:"pointer",fontSize:13}}>-</button>
-                  <span style={{flex:1,textAlign:"center",fontSize:12,color:"#9abcd8",fontFamily:"monospace"}}>{q}</span>
-                  <button onClick={()=>setQty(c=>({...c,[s.id]:(c[s.id]||1)+1}))} style={{width:22,height:22,borderRadius:4,border:"1px solid #0d2035",background:"#0a1828",color:"#4a7aaa",cursor:"pointer",fontSize:13}}>+</button>
+                  <button onClick={()=>setQty(c=>({...c,[s.id]:Math.max(1,(c[s.id]||1)-1)}))} style={{width:34,height:34,borderRadius:4,border:"1px solid #0d2035",background:"#0a1828",color:"#96c9fd",cursor:"pointer",fontSize:13}}>-</button>
+                  <span style={{flex:1,textAlign:"center",fontSize:12,color:"#9abcd8",fontFamily:"var(--gx-font)"}}>{q}</span>
+                  <button onClick={()=>setQty(c=>({...c,[s.id]:(c[s.id]||1)+1}))} style={{width:34,height:34,borderRadius:4,border:"1px solid #0d2035",background:"#0a1828",color:"#96c9fd",cursor:"pointer",fontSize:13}}>+</button>
                 </div>
-                <div style={{fontSize:8,marginBottom:5,display:"flex",gap:4,flexWrap:"wrap"}}>
-                  {tc.metal>0&&<span style={{color:state.resources.metal>=tc.metal?"#7090b8":"#803030"}}>{"⛏️"}{fmt(tc.metal)}</span>}
-                  {tc.crystal>0&&<span style={{color:state.resources.crystal>=tc.crystal?"#40a8c8":"#803030"}}>{"💎"}{fmt(tc.crystal)}</span>}
-                  {tc.deut>0&&<span style={{color:state.resources.deut>=tc.deut?"#40c890":"#803030"}}>{"⚗️"}{fmt(tc.deut)}</span>}
+                <div style={{fontSize:11,marginBottom:5,display:"flex",gap:4,flexWrap:"wrap"}}>
+                  {tc.metal>0&&<span style={{color:state.resources.metal>=tc.metal?"#a8c0da":"#ffa999"}}><Icon name="metal" size={14}/> {fmt(tc.metal)}</span>}
+                  {tc.crystal>0&&<span style={{color:state.resources.crystal>=tc.crystal?"#40a8c8":"#ffa999"}}><Icon name="crystal" size={14}/> {fmt(tc.crystal)}</span>}
+                  {tc.deut>0&&<span style={{color:state.resources.deut>=tc.deut?"#40c890":"#ffa999"}}><Icon name="deut" size={14}/> {fmt(tc.deut)}</span>}
                 </div>
-                {inQ&&<div style={{fontSize:8,color:"#4a9adf",textAlign:"center",padding:"4px 0"}}>{"🏗️ "}{fmtT(Math.max(0,Math.round(((state.queue&&state.queue.finishAt)||0)-Date.now())/1000))}</div>}
-                {!inQ&&<button onClick={()=>{AudioEngine.safeClick();onBuildShip(s,q);}} disabled={!can} style={{width:"100%",padding:"5px 0",borderRadius:5,border:"none",cursor:can?"pointer":"not-allowed",background:can?"linear-gradient(135deg,#1a4070,#0d2860)":"#0a1828",color:can?"#77aadd":"#1e3050",fontSize:8,fontFamily:"monospace"}}>CONSTRUIRE</button>}
+                {inQ&&<div style={{fontSize:11,color:"#4a9adf",textAlign:"center",padding:"4px 0"}}>{"🏗️ "}{fmtT(Math.max(0,Math.round(((state.queue&&state.queue.finishAt)||0)-Date.now())/1000))}</div>}
+                {!inQ&&<button onClick={()=>{AudioEngine.safeClick();onBuildShip(s,q);}} disabled={!can} style={{width:"100%",padding:"5px 0",borderRadius:5,border:"none",cursor:can?"pointer":"not-allowed",background:can?"linear-gradient(135deg,#1a4070,#0d2860)":"#0a1828",color:can?"#77aadd":"#a8c0da",fontSize:11,fontFamily:"var(--gx-font)"}}>CONSTRUIRE</button>}
               </div>
             )}
           </div>
@@ -11066,44 +11034,44 @@ function FleetTab({state,planet,planets,myIdx,onSend}){
     onSend({id:Date.now().toString(36),ships:{...sel},target,departAt:now,arriveAt:now+duration,returning:false,cm:0,cc:0},sel);
     setSel({});setTarget(null);
   };
-  return(<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-      <div style={{background:"#070f1e",border:"1px solid #0d2035",borderRadius:9,padding:10}}>
-        <div style={{fontSize:8,color:"#1e3050",letterSpacing:2,marginBottom:8}}>ENVOYER UNE FLOTTE</div>
-        {avail.length===0?<div style={{fontSize:9,color:"#1e3050",textAlign:"center",padding:12}}>Construisez des vaisseaux.</div>:(
+  return(<div className="ui-fleets">
+      <div className="ui-card" style={{padding:10}}>
+        <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:8}}>ENVOYER UNE FLOTTE</div>
+        {avail.length===0?<div style={{fontSize:11,color:"#a8c0da",textAlign:"center",padding:12}}>Construisez des vaisseaux.</div>:(
           <div>
             {avail.map(s=>(
               <div key={s.id} style={{display:"flex",alignItems:"center",gap:6,marginBottom:6}}>
                 <span style={{fontSize:13}}>{s.icon}</span>
-                <span style={{flex:1,fontSize:9,color:"#6a9ab8",fontFamily:"monospace"}}>{s.name}{" ("}{state.ships[s.id]}{")"}</span>
+                <span style={{flex:1,fontSize:11,color:"#6a9ab8",fontFamily:"var(--gx-font)"}}>{s.name}{" ("}{state.ships[s.id]}{")"}</span>
                 <div style={{display:"flex",alignItems:"center",gap:3}}>
-                  <button onClick={()=>setSel(c=>({...c,[s.id]:Math.max(0,(c[s.id]||0)-1)}))} style={{width:18,height:18,borderRadius:3,border:"1px solid #0d2035",background:"#0a1828",color:"#4a7aaa",cursor:"pointer",fontSize:11}}>-</button>
-                  <span style={{width:20,textAlign:"center",fontSize:10,color:"#9abcd8",fontFamily:"monospace"}}>{sel[s.id]||0}</span>
-                  <button onClick={()=>setSel(c=>({...c,[s.id]:Math.min(state.ships[s.id],(c[s.id]||0)+1)}))} style={{width:18,height:18,borderRadius:3,border:"1px solid #0d2035",background:"#0a1828",color:"#4a7aaa",cursor:"pointer",fontSize:11}}>+</button>
+                  <button onClick={()=>setSel(c=>({...c,[s.id]:Math.max(0,(c[s.id]||0)-1)}))} style={{width:34,height:34,borderRadius:3,border:"1px solid #0d2035",background:"#0a1828",color:"#96c9fd",cursor:"pointer",fontSize:13}}>-</button>
+                  <span style={{width:20,textAlign:"center",fontSize:12,color:"#9abcd8",fontFamily:"var(--gx-font)"}}>{sel[s.id]||0}</span>
+                  <button onClick={()=>setSel(c=>({...c,[s.id]:Math.min(state.ships[s.id],(c[s.id]||0)+1)}))} style={{width:34,height:34,borderRadius:3,border:"1px solid #0d2035",background:"#0a1828",color:"#96c9fd",cursor:"pointer",fontSize:13}}>+</button>
                 </div>
               </div>
             ))}
-            <div style={{fontSize:8,color:"#1e3050",marginTop:6,marginBottom:4}}>DESTINATION</div>
+            <div style={{fontSize:11,color:"#a8c0da",marginTop:6,marginBottom:4}}>DESTINATION</div>
             <div style={{display:"flex",flexWrap:"wrap",gap:3,marginBottom:8,maxHeight:70,overflowY:"auto"}}>
               {planets.map((p,i)=>i!==myIdx&&(
-                <button key={i} onClick={()=>setTarget(i)} style={{padding:"2px 6px",borderRadius:4,border:"1px solid "+(target===i?"#2255aa":"#0d2035"),background:target===i?"#0d2040":"transparent",color:target===i?"#88ccff":"#2a4a6a",fontSize:7,cursor:"pointer",fontFamily:"monospace"}}>{p.name.split(" ")[0]}</button>
+                <button key={i} aria-pressed={target===i} onClick={()=>setTarget(i)} style={{padding:"2px 6px",borderRadius:4,border:"1px solid "+(target===i?"#2255aa":"#0d2035"),background:target===i?"#0d2040":"transparent",color:target===i?"#88ccff":"#a8c0da",fontSize:11,cursor:"pointer",fontFamily:"var(--gx-font)"}}>{p.name.split(" ")[0]}</button>
               ))}
             </div>
-            <button onClick={()=>{AudioEngine.safeShipLaunch();send();}} disabled={!target||total===0} style={{width:"100%",padding:"5px 0",borderRadius:6,border:"none",cursor:target&&total>0?"pointer":"not-allowed",background:target&&total>0?"linear-gradient(135deg,#1a4070,#0d2860)":"#0a1828",color:target&&total>0?"#77aadd":"#1e3050",fontSize:8,fontFamily:"monospace"}}>{"🚀 ENVOYER ("}{total}{")"}</button>
+            <button onClick={()=>{AudioEngine.safeShipLaunch();send();}} disabled={!target||total===0} style={{width:"100%",padding:"5px 0",borderRadius:6,border:"none",cursor:target&&total>0?"pointer":"not-allowed",background:target&&total>0?"linear-gradient(135deg,#1a4070,#0d2860)":"#0a1828",color:target&&total>0?"#77aadd":"#a8c0da",fontSize:11,fontFamily:"var(--gx-font)"}}>{"🚀 ENVOYER ("}{total}{")"}</button>
           </div>
         )}
       </div>
-      <div style={{background:"#070f1e",border:"1px solid #0d2035",borderRadius:9,padding:10}}>
-        <div style={{fontSize:8,color:"#1e3050",letterSpacing:2,marginBottom:8}}>FLOTTES ACTIVES</div>
-        {(state.fleets||[]).length===0?<div style={{fontSize:9,color:"#1e3050",textAlign:"center",padding:12}}>Aucune flotte.</div>:(state.fleets||[]).map(f=>{
+      <div className="ui-card" style={{padding:10}}>
+        <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:8}}>FLOTTES ACTIVES</div>
+        {(state.fleets||[]).length===0?<div style={{fontSize:11,color:"#a8c0da",textAlign:"center",padding:12}}>Aucune flotte.</div>:(state.fleets||[]).map(f=>{
           const prog=Math.min(1,(now-f.departAt)/(f.arriveAt-f.departAt));
           const rem=Math.max(0,Math.round((f.arriveAt-now)/1000));
-          return(<div key={f.id} style={{marginBottom:8,padding:"6px 8px",borderRadius:7,background:"rgba(10,20,40,.5)",border:"1px solid #0d2035"}}>
-              <div style={{display:"flex",justifyContent:"space-between",fontSize:9,marginBottom:3}}>
+          return(<div className="ui-card" key={f.id} style={{marginBottom:8,padding:"6px 8px"}}>
+              <div style={{display:"flex",justifyContent:"space-between",fontSize:11,marginBottom:3}}>
                 <span style={{color:"#6a9ab8"}}>{f.returning?"\u21A9 Retour":(f.kind==="anomaly"?"\u2192 \u{1F30C} Anomalie":"\u2192 "+(planets[f.target]&&planets[f.target].name||"??"))}</span>
-                <span style={{color:"#4a7aaa",fontSize:8}}>{fmtT(rem)}</span>
+                <span style={{color:"#96c9fd",fontSize:11}}>{fmtT(rem)}</span>
               </div>
               <div style={{height:2,background:"#0a1828",borderRadius:1}}>
-                <div style={{height:"100%",width:(prog*100)+"%",background:f.returning?"#3a7a54":"#2255aa",borderRadius:1,transition:"width 1s linear"}}/>
+                <div style={{height:"100%",width:(prog*100)+"%",background:f.returning?"#91d5b0":"#2255aa",borderRadius:1,transition:"width 1s linear"}}/>
               </div>
             </div>
           );
@@ -11231,7 +11199,7 @@ function PlanetPanel({planet,userId,planets,myIdx,onClose,onStateChange,onViewPl
     setTimeout(()=>{try{AudioEngine.playBuildComplete&&AudioEngine.playBuildComplete();}catch(e){}},100);
   };
   const TABS=[["buildings","🏗️","Bâtiments"],["ships","🛸","Vaisseaux"],["research","🔬","Recherche"],["fleet","🚀","Flottes"]];
-  return(<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:100,display:"flex",flexDirection:"column",background:"linear-gradient(160deg,#06101e,#08141f)"}}>
+  return(<div className="ui-menu ui-hub" style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:100,display:"flex",flexDirection:"column",background:"linear-gradient(160deg,#06101e,#08141f)"}}>
       
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"4px 10px",borderBottom:"1px solid #0d2035",flexShrink:0,height:38,background:"rgba(6,14,28,.98)"}}>
         <div style={{display:"flex",alignItems:"center",gap:8}}>
@@ -11241,8 +11209,8 @@ function PlanetPanel({planet,userId,planets,myIdx,onClose,onStateChange,onViewPl
               {renaming
                 ?<input autoFocus value={nameInput} onChange={e=>setNameInput(e.target.value)}
                     onKeyDown={e=>{if(e.key==="Enter"){const n=nameInput.trim();if(n){setState(p=>{const ns={...p,planetName:n};saveGS(userId,ns);return ns;});}setRenaming(false);} if(e.key==="Escape")setRenaming(false);}}
-                    style={{flex:1,background:"#0a1828",border:"1px solid #2255aa",borderRadius:5,color:"#c8e0ff",fontSize:16,padding:"2px 6px",fontFamily:"monospace",outline:"none"}}/>
-                :<div style={{fontFamily:"monospace",fontSize:12,color:"#c8e0ff",letterSpacing:1}}>{state.planetName||planet.name}</div>
+                    style={{flex:1,background:"#0a1828",border:"1px solid #2255aa",borderRadius:5,color:"#c8e0ff",fontSize:16,padding:"2px 6px",fontFamily:"var(--gx-font)",outline:"none"}}/>
+                :<div style={{fontFamily:"var(--gx-font)",fontSize:12,color:"#c8e0ff",letterSpacing:0.35}}>{state.planetName||planet.name}</div>
               }
               <button onClick={()=>{
                 if(renaming){
@@ -11253,17 +11221,17 @@ function PlanetPanel({planet,userId,planets,myIdx,onClose,onStateChange,onViewPl
                   setNameInput(state.planetName||planet.name);
                   setRenaming(true);
                 }
-              }} style={{padding:"1px 6px",background:renaming?"rgba(30,100,50,.4)":"transparent",border:"1px solid "+(renaming?"#2a7040":"#1a3050"),borderRadius:4,color:renaming?"#44cc88":"#4a7aaa",fontSize:8,cursor:"pointer",fontFamily:"monospace"}}>{renaming?"✓":"✏️"}</button>
+              }} style={{padding:"1px 6px",background:renaming?"rgba(30,100,50,.4)":"transparent",border:"1px solid "+(renaming?"#2a7040":"#1a3050"),borderRadius:4,color:renaming?"#44cc88":"#4a7aaa",fontSize:11,cursor:"pointer",fontFamily:"var(--gx-font)"}}>{renaming?"✓":"✏️"}</button>
             </div>
-            <div style={{fontSize:8,color:"#2a4a6a"}}>
+            <div style={{fontSize:11,color:"#a8c0da"}}>
               {planet.type}{" · ⭐"}
-              {PLANET_PASSIVE_BONUS[planet.type]&&<span style={{color:"#3a6a8a",marginLeft:4}}>{planet.type}{" — "}{PLANET_PASSIVE_BONUS[planet.type].label}</span>}
+              {PLANET_PASSIVE_BONUS[planet.type]&&<span style={{color:"#a8c0da",marginLeft:4}}>{planet.type}{" — "}{PLANET_PASSIVE_BONUS[planet.type].label}</span>}
             </div>
           </div>
         </div>
         <div style={{display:"flex",gap:5}}>
-          <button onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();onViewPlanet();}} style={{padding:"4px 8px",background:"rgba(20,50,100,.3)",border:"1px solid #1a3a70",borderRadius:6,color:"#5588cc",fontSize:9,cursor:"pointer",fontFamily:"monospace"}}>{"🌍 Planète"}</button>
-          <button onClick={onClose} style={{padding:"4px 10px",background:"transparent",border:"1px solid #0d2035",borderRadius:6,color:"#2a4a6a",fontSize:9,cursor:"pointer",fontFamily:"monospace"}}>{"✕"}</button>
+          <button onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();onViewPlanet();}} style={{padding:"4px 8px",background:"rgba(20,50,100,.3)",border:"1px solid #1a3a70",borderRadius:6,color:"#5588cc",fontSize:11,cursor:"pointer",fontFamily:"var(--gx-font)"}}>{"🌍 Planète"}</button>
+          <button onClick={onClose} style={{padding:"4px 10px",background:"transparent",border:"1px solid #0d2035",borderRadius:6,color:"#a8c0da",fontSize:11,cursor:"pointer",fontFamily:"var(--gx-font)"}}>{"✕"}</button>
         </div>
       </div>
       <ResBar res={state.resources} bld={state.buildings} zones={state.zones} planet={planet} state={state}/>
@@ -11276,18 +11244,18 @@ function PlanetPanel({planet,userId,planets,myIdx,onClose,onStateChange,onViewPl
         const icon=bld?bld.icon:"🏗️";
         return(<div style={{padding:"6px 10px",background:ready?"rgba(20,100,40,.25)":"rgba(10,30,80,.3)",borderBottom:"1px solid "+(ready?"#1a6030":"#0d2540"),display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
             <span style={{fontSize:16}}>{icon}</span>
-            <div style={{flex:1,fontSize:9,color:ready?"#50d080":"#6a9adf",fontFamily:"monospace"}}>
+            <div style={{flex:1,fontSize:11,color:ready?"#50d080":"#6a9adf",fontFamily:"var(--gx-font)"}}>
               {ready?"✅ "+label+" — Prêt !":"🔧 "+label+" — "+fmtT(remain)}
               {!ready&&<div style={{marginTop:3,height:3,background:"#0a1828",borderRadius:2}}><div style={{height:"100%",borderRadius:2,background:"#2266cc",width:Math.round((1-(q.finishAt-Date.now())/((q.finishAt||1)-(q.startAt||0)))*100)+"%",transition:"width 1s linear"}}/></div>}
             </div>
-            {ready&&<button onClick={doFinalize} style={{padding:"4px 12px",background:"linear-gradient(135deg,#1a6030,#0d4020)",border:"1px solid #2a8040",borderRadius:6,color:"#60e090",fontSize:9,cursor:"pointer",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1}}>{"⚡ FINALISER"}</button>}
+            {ready&&<button onClick={doFinalize} style={{padding:"4px 12px",background:"linear-gradient(135deg,#1a6030,#0d4020)",border:"1px solid #2a8040",borderRadius:6,color:"#60e090",fontSize:11,cursor:"pointer",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{"⚡ FINALISER"}</button>}
           </div>
         );
       })()}
       
       <div style={{display:"flex",borderBottom:"1px solid #0a1828",flexShrink:0}}>
         {TABS.map(([k,icon,label])=>(
-          <button key={k} onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setTab(k);}} style={{flex:1,padding:"6px 0",fontSize:8,border:"none",cursor:"pointer",background:"transparent",color:tab===k?"#77aadd":"#2a4a6a",fontFamily:"monospace",borderBottom:tab===k?"2px solid #2255aa":"2px solid transparent",display:"flex",flexDirection:"column",alignItems:"center",gap:1}}>
+          <button key={k} onClick={()=>{AudioEngine.safeSoftClick&&AudioEngine.safeSoftClick();setTab(k);}} style={{flex:1,padding:"6px 0",fontSize:11,border:"none",cursor:"pointer",background:"transparent",color:tab===k?"#77aadd":"#a8c0da",fontFamily:"var(--gx-font)",borderBottom:tab===k?"2px solid #2255aa":"2px solid transparent",display:"flex",flexDirection:"column",alignItems:"center",gap:1}}>
             <span style={{fontSize:13}}>{icon}</span>
             <span>{label}</span>
           </button>
@@ -11327,24 +11295,23 @@ function AScreen({onAuth}){
     }catch(e){setErr("Erreur: "+e.message);}
     setLoad(false);
   };
-  const INP={width:"100%",padding:"9px 12px",background:"#060f1c",border:"1px solid #0d2035",borderRadius:8,color:"#9abcd8",fontSize:16,fontFamily:"monospace",outline:"none"};
-  const LBL={fontSize:9,color:"#1e3050",marginBottom:3,letterSpacing:1,display:"block"};
-  return(<div style={{width:"100vw",height:"100svh",minHeight:"100dvh",background:"#000005",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",position:"relative",paddingBottom:"env(safe-area-inset-bottom,0px)",paddingTop:"env(safe-area-inset-top,0px)"}}>
+  const INP={width:"100%"},LBL={display:"block"};
+  return(<div className="ui-login" style={{width:"100vw",height:"100svh",minHeight:"100dvh",background:"#000005",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",position:"relative",paddingBottom:"env(safe-area-inset-bottom,0px)",paddingTop:"env(safe-area-inset-top,0px)"}}>
       <div style={{position:"absolute",top:0,left:0,right:0,bottom:0,pointerEvents:"none"}}>
         {Array.from({length:60},(_,i)=>(
           <div key={i} style={{position:"absolute",left:((i*137.5)%100)+"%",top:((i*79.3)%100)+"%",width:1,height:1,borderRadius:"50%",background:"rgba(180,210,255,.6)",animation:"twinkle "+(2+i%3)+"s ease-in-out "+((i*.07).toFixed(2))+"s infinite"}}/>
         ))}
       </div>
-      <div style={{display:"flex",width:"100%",maxWidth:700,maxHeight:"90dvh",margin:"0 16px",background:"linear-gradient(160deg,#060f1c,#08141f)",border:"1px solid #0d2035",borderRadius:16,overflow:"hidden",boxShadow:"0 0 60px rgba(0,20,60,.8)",position:"relative",zIndex:1}}>
-        <div style={{flex:"0 0 38%",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",background:"linear-gradient(160deg,#040c18,#060f20)",borderRight:"1px solid #0d2035",padding:"20px 16px",gap:12}}>
-          <div style={{fontFamily:"monospace",fontSize:28,letterSpacing:4,fontWeight:"bold",background:"linear-gradient(90deg,#3388ff,#77ccff,#ffd700)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>GALAXIA</div>
-          <div style={{fontSize:8,color:"#1e3050",letterSpacing:3,textAlign:"center"}}>SYSTÈME DE{"  "}COMMANDEMENT</div>
-          <div style={{fontSize:9,color:"#0d1e30",textAlign:"center",lineHeight:1.6}}>{"Conquiers l'univers, commandant."}</div>
-        </div>
-        <div style={{flex:1,padding:"16px 18px",overflow:"auto",WebkitOverflowScrolling:"touch"}}>
-          <div style={{display:"flex",marginBottom:14,background:"#040c18",borderRadius:8,padding:3}}>
+      <div className="ui-signin" style={{display:"flex",width:"100%",maxWidth:700,maxHeight:"90dvh",margin:"0 16px",overflow:"hidden",position:"relative",zIndex:1}}>
+        <Horizon>
+          <small>Système de commandement</small>
+          <strong>GALAXIA</strong>
+          <span>Ton empire commence ici.</span>
+        </Horizon>
+        <div className="ui-form" style={{flex:1,padding:"16px 18px",overflow:"auto",WebkitOverflowScrolling:"touch"}}>
+          <div className="ui-switch" style={{display:"flex",marginBottom:14,padding:3}}>
             {[["login","Connexion"],["register","Inscription"]].map(([m,l])=>(
-              <button key={m} onClick={()=>{setMode(m);setErr("");setOk("");}} style={{flex:1,padding:"6px 0",fontSize:10,border:"none",cursor:"pointer",borderRadius:6,background:mode===m?"#0d2035":"transparent",color:mode===m?"#6aacdf":"#1e3050",fontFamily:"monospace"}}>{l}</button>
+              <button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);setErr("");setOk("");}} style={{flex:1,padding:"6px 0",fontSize:12,border:"none",cursor:"pointer",borderRadius:6,background:mode===m?"#0d2035":"transparent",color:mode===m?"#6aacdf":"#a8c0da",fontFamily:"var(--gx-font)"}}>{l}</button>
             ))}
           </div>
           {mode==="register"&&(
@@ -11361,9 +11328,9 @@ function AScreen({onAuth}){
             <span style={LBL}>MOT DE PASSE</span>
             <input style={INP} type="password" placeholder="••••••••" value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()}/>
           </div>
-          {err&&<div style={{marginBottom:8,padding:"7px 10px",borderRadius:7,background:"rgba(180,30,30,.15)",border:"1px solid #4a1515",color:"#e08080",fontSize:10}}>{err}</div>}
-          {ok&&<div style={{marginBottom:8,padding:"7px 10px",borderRadius:7,background:"rgba(30,120,60,.15)",border:"1px solid #104020",color:"#60c880",fontSize:10}}>{ok}</div>}
-          <button onClick={()=>{AudioEngine.safeClick();go();}} disabled={load} style={{width:"100%",padding:"10px 0",borderRadius:8,border:"none",cursor:"pointer",background:load?"#0a1828":"linear-gradient(135deg,#1a4070,#0d2860)",color:load?"#1e3050":"#77aadd",fontSize:11,letterSpacing:2,fontFamily:"monospace",marginBottom:8}}>
+          {err&&<div style={{marginBottom:8,padding:"7px 10px",borderRadius:7,background:"rgba(180,30,30,.15)",border:"1px solid #4a1515",color:"#e08080",fontSize:12}}>{err}</div>}
+          {ok&&<div style={{marginBottom:8,padding:"7px 10px",borderRadius:7,background:"rgba(30,120,60,.15)",border:"1px solid #104020",color:"#60c880",fontSize:12}}>{ok}</div>}
+          <button className="ui-primary" onClick={()=>{AudioEngine.safeClick();go();}} disabled={load} style={{width:"100%",padding:"10px 0",cursor:"pointer",color:load?"#a8c0da":"#77aadd",fontSize:13,letterSpacing:0.35,fontFamily:"var(--gx-font)",marginBottom:8}}>
             {load?"⟳ EN COURS...":mode==="login"?"SE CONNECTER":"REJOINDRE LA GALAXIE"}
           </button>
         </div>
@@ -11420,45 +11387,45 @@ function ResourceInfoModal({type,state,planet,onClose}){
 
   const _rs3={position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:600,display:"flex",alignItems:"flex-start",justifyContent:"flex-end",padding:"44px 12px 0",background:"rgba(0,0,0,.4)"};
   return(<div onClick={onClose} style={_rs3}>
-      <div onClick={e=>e.stopPropagation()} style={{width:"min(260px,88vw)",maxHeight:"80vh",overflowY:"auto",WebkitOverflowScrolling:"touch",background:"linear-gradient(160deg,#07101f,#0a1628)",border:"1px solid #1a3050",borderRadius:14,padding:16,fontFamily:"monospace",color:"#9abcd8",boxShadow:"0 0 30px rgba(0,20,80,.9)"}}>
+      <div className="ui-menu ui-sheet ui-resource" onClick={e=>e.stopPropagation()} style={{width:"min(260px,88vw)",maxHeight:"80vh",overflowY:"auto",WebkitOverflowScrolling:"touch",padding:16,fontFamily:"var(--gx-font)",color:"#9abcd8"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <span style={{fontSize:24}}>{info.icon}</span>
+            <Emblem name={type==="energy"?"power":type}/>
             <div>
-              <div style={{fontSize:13,color:info.color,fontWeight:"bold"}}>{info.name}</div>
-              <div style={{fontSize:9,color:"#2a4a6a"}}>{info.isEnergy?("Ratio : "+Math.round(ratio*100)+"%"):("Stock : "+fmt(state.resources[type]||0))}</div>
+              <div className="ui-label" style={{fontSize:13,color:info.color,fontWeight:"bold"}}>{info.name}</div>
+              <div style={{fontSize:11,color:"#a8c0da"}}>{info.isEnergy?("Ratio : "+Math.round(ratio*100)+"%"):("Stock : "+fmt(state.resources[type]||0))}</div>
             </div>
           </div>
-          <button onClick={onClose} style={{background:"transparent",border:"none",color:"#2a4060",cursor:"pointer",fontSize:16}}>{"✕"}</button>
+          <button aria-label="Fermer la ressource" onClick={onClose}><Icon name="close"/></button>
         </div>
-        <div style={{fontSize:9,color:"#4a6a8a",lineHeight:1.6,marginBottom:10,padding:"7px 9px",borderRadius:7,background:"rgba(10,25,50,.4)",border:"1px solid #0d2035"}}>
+        <div className="ui-card" style={{fontSize:11,color:"#a8c0da",lineHeight:1.6,marginBottom:10,padding:"7px 9px"}}>
           {info.desc}
         </div>
         <div style={{marginBottom:10}}>
-          <div style={{fontSize:8,color:"#1e3050",letterSpacing:2,marginBottom:6}}>{info.isEnergy?"BILAN ÉNERGÉTIQUE":"PRODUCTION"}</div>
+          <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:6}}>{info.isEnergy?"BILAN ÉNERGÉTIQUE":"PRODUCTION"}</div>
           <div style={{display:"flex",justifyContent:"space-between",padding:"6px 9px",borderRadius:7,background:"rgba(10,30,60,.5)",border:"1px solid #0d2035"}}>
             <div>
-              <div style={{fontSize:11,color:info.color,fontFamily:"monospace",fontWeight:"bold"}}>{info.isEnergy?(fmt(prodPerH)+" / "+fmt(energyNeed)):(fmt(prodPerH)+"/h")}</div>
-              <div style={{fontSize:8,color:"#2a4060"}}>{info.isEnergy?("Centrale niv. "+lv):("niveau "+lv)}</div>
+              <div style={{fontSize:13,color:info.color,fontFamily:"var(--gx-font)",fontWeight:"bold"}}>{info.isEnergy?(fmt(prodPerH)+" / "+fmt(energyNeed)):(fmt(prodPerH)+"/h")}</div>
+              <div style={{fontSize:11,color:"#a8c0da"}}>{info.isEnergy?("Centrale niv. "+lv):("niveau "+lv)}</div>
             </div>
             {(bon>0||passiveBonus>0)&&(
               <div style={{textAlign:"right"}}>
-                {bon>0&&<div style={{fontSize:9,color:"#40c870"}}>{"+ terrain "}{Math.round(bon*100)}{"%"}</div>}
-                {passiveBonus>0&&<div style={{fontSize:9,color:"#55aadd"}}>{"+ planète "}{Math.round(passiveBonus*100)}{"%"}</div>}
-                {!info.isEnergy&&ratio<1&&<div style={{fontSize:9,color:"#e08030"}}>{"⚡ "}{Math.round(ratio*100)}{"% efficacité"}</div>}
+                {bon>0&&<div style={{fontSize:11,color:"#40c870"}}>{"+ terrain "}{Math.round(bon*100)}{"%"}</div>}
+                {passiveBonus>0&&<div style={{fontSize:11,color:"#55aadd"}}>{"+ planète "}{Math.round(passiveBonus*100)}{"%"}</div>}
+                {!info.isEnergy&&ratio<1&&<div style={{fontSize:11,color:"#e08030"}}>{"⚡ "}{Math.round(ratio*100)}{"% efficacité"}</div>}
               </div>
             )}
           </div>
         </div>
         <div style={{marginBottom:10}}>
-          <div style={{fontSize:8,color:"#1e3050",letterSpacing:2,marginBottom:5}}>{"UTILISATIONS"}</div>
+          <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.35,marginBottom:5}}>{"UTILISATIONS"}</div>
           {info.uses.map(u=>(
-            <div key={u} style={{fontSize:9,color:"#5a7a9a",marginBottom:3,display:"flex",alignItems:"center",gap:6}}>
+            <div key={u} style={{fontSize:11,color:"#a8c0da",marginBottom:3,display:"flex",alignItems:"center",gap:6}}>
               <span style={{color:info.color}}>{"›"}</span>{u}
             </div>
           ))}
         </div>
-        <div style={{fontSize:8,color:"#3a6a3a",lineHeight:1.5,padding:"6px 9px",borderRadius:7,background:"rgba(10,40,15,.4)",border:"1px solid #1a3a20"}}>
+        <div style={{fontSize:11,color:"#3a6a3a",lineHeight:1.5,padding:"6px 9px",borderRadius:7,background:"rgba(10,40,15,.4)",border:"1px solid #1a3a20"}}>
           {"💡 "}{info.tip}
         </div>
       </div>
@@ -11498,13 +11465,14 @@ function QGPlacementModal({state,planet,onPlace}){
     AudioEngine.safeClick();
     onPlace(selZone);
   };
-  return(<div style={{position:"fixed",inset:0,zIndex:99999,background:"rgba(0,5,15,0.95)",display:"flex",flexDirection:"column"}}>
-    <div style={{padding:"14px 16px",borderBottom:"1px solid rgba(100,200,255,0.3)",background:"linear-gradient(180deg,rgba(20,40,80,0.8),rgba(10,20,40,0.6))"}}>
-      <div style={{fontSize:10,color:"#6aa0d0",letterSpacing:3,marginBottom:4}}>{"FONDATION DE L'EMPIRE"}</div>
-      <div style={{fontSize:16,color:"#cce6ff",fontWeight:"bold",letterSpacing:1.5,fontFamily:"'Share Tech Mono',monospace"}}>{"Où fonder ton Quartier Général ?"}</div>
-      <div style={{fontSize:10,color:"#7aa0c0",marginTop:6,lineHeight:1.4}}>{"Le terrain choisi déterminera le bonus permanent de ton QG. Choisis avec soin : ce choix est définitif."}</div>
+  return(<div className="ui-menu ui-found" style={{position:"fixed",inset:0,zIndex:99999,background:"rgba(0,5,15,0.95)",display:"flex",flexDirection:"column"}}>
+    <div className="ui-found-head">
+      <MiniWorld planet={planet} generate={genMiniTexture}/>
+      <div><small>{planet.name} · Fondation de l’empire</small>
+      <h2>Où fonder ton Quartier Général ?</h2></div>
+      <p>Le terrain choisi détermine le bonus permanent de ton QG.</p>
     </div>
-    <div style={{flex:1,overflowY:"auto",padding:"10px 12px"}}>
+    <div className="ui-terrain" style={{flex:1,overflowY:"auto",padding:"10px 12px"}}>
       {typeOrder.map(tid=>{
         const items=grouped[tid]||[];
         if(items.length===0)return null;
@@ -11513,22 +11481,22 @@ function QGPlacementModal({state,planet,onPlace}){
         const allKeys=Object.keys(tt.bonuses||{});
         const qgKeys=allKeys.filter(k=>k.indexOf("qg")===0);
         const sacKeys=allKeys.filter(k=>k.indexOf("qg")!==0);
-        return(<div key={tid} style={{marginBottom:14,padding:10,borderRadius:8,background:"rgba(8,16,30,0.5)",border:"1px solid rgba(60,100,140,0.25)"}}>
+        return(<div className="ui-card" key={tid} style={{marginBottom:14,padding:10}}>
           <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8,paddingBottom:6,borderBottom:"1px solid rgba(60,100,140,0.3)"}}>
-            <span style={{fontSize:18}}>{tt.icon}</span>
-            <span style={{fontSize:12,color:"#aaccee",letterSpacing:2,fontWeight:"bold"}}>{(tt&&tt.name||"?").toUpperCase()}</span>
-            <span style={{fontSize:8,color:"#5a7a9a",marginLeft:"auto"}}>{items.length+" zone"+(items.length>1?"s":"")}</span>
+            <Emblem name={tid}/>
+            <span className="ui-label" style={{fontSize:12,color:"#aaccee",letterSpacing:0.35,fontWeight:"bold"}}>{tt.name}</span>
+            <span style={{fontSize:11,color:"#a8c0da",marginLeft:"auto"}}>{items.length+" zone"+(items.length>1?"s":"")}</span>
           </div>
           {qgKeys.map(k=>{
             const meta=QG_BONUS_LABELS[k];
             if(!meta)return null;
             return(<div key={k} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 8px",marginBottom:6,background:"rgba(40,80,50,0.25)",borderRadius:6,border:"1px solid rgba(80,160,90,0.3)"}}>
               <span style={{fontSize:14}}>{meta.icon}</span>
-              <span style={{fontSize:10,color:meta.color,fontWeight:"bold",letterSpacing:0.3}}>{meta.lbl}</span>
+              <span style={{fontSize:12,color:meta.color,fontWeight:"bold",letterSpacing:0.3}}>{meta.lbl}</span>
             </div>);
           })}
           {sacKeys.length>0&&(
-            <div style={{fontSize:8,color:"#5a7a9a",fontStyle:"italic",marginBottom:8,lineHeight:1.5}}>
+            <div style={{fontSize:11,color:"#a8c0da",fontStyle:"italic",marginBottom:8,lineHeight:1.5}}>
               {"Bonus sacrifiés : "}{sacKeys.map((k,i)=>{
                 const pct=Math.round(tt.bonuses[k]*100);
                 const sign=k==="buildSpeed"||k==="shipCost"?"−":"+";
@@ -11539,27 +11507,33 @@ function QGPlacementModal({state,planet,onPlace}){
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(110px,1fr))",gap:5}}>
             {items.map(item=>{
               const isSel=selZone&&selZone.zone.name===item.zone.name&&selZone.cont.id===item.cont.id;
-              return(<div key={item.cont.id+"_"+item.zone.name}
+              return(<div className="ui-choice" role="button" tabIndex={0} aria-pressed={!!isSel} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.currentTarget.click();}}} data-selected={!!isSel} key={item.cont.id+"_"+item.zone.name}
                 onClick={()=>{AudioEngine.safeClick();setSelZone(item);}}
-                style={{padding:"7px 9px",borderRadius:6,cursor:"pointer",
-                  background:isSel?"rgba(80,180,120,0.3)":"rgba(15,30,50,0.6)",
-                  border:isSel?"1px solid #5acc80":"1px solid rgba(60,100,140,0.3)",
-                  transition:"all 0.15s"}}>
-                <div style={{fontSize:10,color:isSel?"#a0f0c0":"#aac8e0",fontWeight:"bold",marginBottom:2}}>{item.zone.name}</div>
-                <div style={{fontSize:8,color:"#6a8aaa",letterSpacing:0.5}}>{item.cont.name}</div>
+                style={{
+                       padding:"7px 9px",
+                       cursor:"pointer",
+                       transition:"all 0.15s"
+                       }}>
+                <div style={{fontSize:12,color:isSel?"#a0f0c0":"#aac8e0",fontWeight:"bold",marginBottom:2}}>{item.zone.name}</div>
+                <div style={{fontSize:11,color:"#a8c0da",letterSpacing:0.5}}>{item.cont.name}</div>
               </div>);
             })}
           </div>
         </div>);
       })}
     </div>
-    <div style={{padding:"12px 16px",borderTop:"1px solid rgba(100,200,255,0.3)",background:"rgba(10,20,40,0.9)"}}>
-      <button onClick={confirm} disabled={!selZone}
-        style={{width:"100%",padding:"12px 16px",fontSize:12,fontWeight:"bold",letterSpacing:2,fontFamily:"'Share Tech Mono',monospace",
-          background:selZone?"linear-gradient(180deg,#4a8f5a,#2f6f3d)":"rgba(40,50,70,0.4)",
-          color:selZone?"#fff":"#5a7a9a",
-          border:selZone?"1px solid #6acc80":"1px solid rgba(60,100,140,0.2)",
-          borderRadius:6,cursor:selZone?"pointer":"not-allowed"}}>
+    <div className="ui-confirm" style={{padding:"12px 16px",borderTop:"1px solid rgba(100,200,255,0.3)",background:"rgba(10,20,40,0.9)"}}>
+      <button className="ui-primary" onClick={confirm} disabled={!selZone}
+        style={{
+        width:"100%",
+        padding:"12px 16px",
+        fontSize:12,
+        fontWeight:"bold",
+        letterSpacing:0.35,
+        fontFamily:"var(--gx-font)",
+        color:selZone?"#fff":"#a8c0da",
+        cursor:selZone?"pointer":"not-allowed"
+        }}>
         {selZone?"FONDER LE QG ICI":"SÉLECTIONNE UNE ZONE"}
       </button>
     </div>
@@ -11883,16 +11857,16 @@ function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed,
         const d=pl.powerDetail||{buildings:0,resources:0,colonies:0,total:0};
         return(
           <div onClick={()=>setPowerInfo(null)} style={{position:"fixed",inset:0,background:"rgba(0,5,15,0.92)",zIndex:700,display:"flex",alignItems:"center",justifyContent:"center",padding:"12px",overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
-            <div onClick={e=>e.stopPropagation()} style={{width:"min(380px,100%)",maxHeight:"90vh",overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",background:"linear-gradient(180deg,rgba(15,25,45,0.98),rgba(8,16,30,0.98))",border:"1px solid rgba(80,140,200,0.5)",borderRadius:10,boxShadow:"0 0 30px rgba(80,140,200,0.3)",fontFamily:"monospace"}}>
+            <div className="ui-menu ui-sheet" onClick={e=>e.stopPropagation()} style={{width:"min(380px,100%)",maxHeight:"90vh",overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",fontFamily:"var(--gx-font)"}}>
               <div style={{padding:"14px 16px",borderBottom:"1px solid rgba(60,90,140,0.3)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                 <div>
-                  <div style={{fontSize:12,color:"#c8e0ff",fontWeight:"bold",letterSpacing:1.5}}>{"⚡ PUISSANCE"}</div>
-                  <div style={{fontSize:9,color:"#7090b0",marginTop:2}}>{pl.name||"Inconnu"}{pl.tier?" · "+pl.tier.icon+" "+pl.tier.name:""}</div>
+                  <div style={{fontSize:12,color:"#c8e0ff",fontWeight:"bold",letterSpacing:0.35}}>{"⚡ PUISSANCE"}</div>
+                  <div style={{fontSize:11,color:"#7090b0",marginTop:2}}>{pl.name||"Inconnu"}{pl.tier?" · "+pl.tier.icon+" "+pl.tier.name:""}</div>
                 </div>
-                <button onClick={()=>setPowerInfo(null)} style={{background:"rgba(20,40,80,0.6)",border:"1px solid rgba(80,120,180,0.4)",color:"#9abcd8",cursor:"pointer",fontSize:11,padding:"4px 10px",borderRadius:4,fontFamily:"monospace",letterSpacing:2}}>{"×"}</button>
+                <button onClick={()=>setPowerInfo(null)} style={{background:"rgba(20,40,80,0.6)",border:"1px solid rgba(80,120,180,0.4)",color:"#9abcd8",cursor:"pointer",fontSize:13,padding:"4px 10px",borderRadius:4,fontFamily:"var(--gx-font)",letterSpacing:0.35}}>{"×"}</button>
               </div>
               <div style={{padding:"14px 16px"}}>
-                <div style={{fontSize:9,color:"#8aa8cc",marginBottom:12,lineHeight:1.5}}>{"La puissance reflète l'investissement total d'un empire, calculée selon une courbe non-linéaire (racine carrée) qui valorise les efforts soutenus."}</div>
+                <div style={{fontSize:11,color:"#8aa8cc",marginBottom:12,lineHeight:1.5}}>{"La puissance reflète l'investissement total d'un empire, calculée selon une courbe non-linéaire (racine carrée) qui valorise les efforts soutenus."}</div>
                 {[
                   {label:"Bâtiments",icon:"🏗️",value:d.buildings,desc:"√(coûts cumulés) × 8",color:"#4a9adf"},
                   {label:"Vaisseaux",icon:"🚀",value:d.ships,desc:"√(coûts de flotte) × 12",color:"#d46060"},
@@ -11903,8 +11877,8 @@ function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed,
                   <div key={row.label} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",marginBottom:6,background:"rgba(8,16,30,0.6)",borderRadius:6,border:"1px solid "+row.color+"33"}}>
                     <span style={{fontSize:18}}>{row.icon}</span>
                     <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:10,color:row.color,fontWeight:"bold",letterSpacing:0.5}}>{row.label}</div>
-                      <div style={{fontSize:8,color:"#7090b0",fontStyle:"italic"}}>{row.desc}</div>
+                      <div style={{fontSize:12,color:row.color,fontWeight:"bold",letterSpacing:0.5}}>{row.label}</div>
+                      <div style={{fontSize:11,color:"#7090b0",fontStyle:"italic"}}>{row.desc}</div>
                     </div>
                     <div style={{fontSize:13,color:row.color,fontWeight:"bold"}}>{powerFmt(row.value)}</div>
                   </div>
@@ -11912,15 +11886,15 @@ function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed,
                 {/* Multipliers (branch + habitability) */}
                 {(d.branchMult&&d.branchMult!==1)||(d.habMult&&d.habMult!==1)?(
                   <div style={{padding:"8px 10px",marginBottom:6,background:"rgba(20,15,30,0.5)",borderRadius:6,border:"1px dashed rgba(150,120,200,0.3)"}}>
-                    <div style={{fontSize:8,color:"#9080a8",letterSpacing:1,marginBottom:4,fontWeight:"bold"}}>{"MULTIPLICATEURS"}</div>
+                    <div style={{fontSize:11,color:"#9080a8",letterSpacing:0.35,marginBottom:4,fontWeight:"bold"}}>{"MULTIPLICATEURS"}</div>
                     {d.branchMult&&d.branchMult!==1&&(
-                      <div style={{fontSize:9,color:"#b8a0d8",display:"flex",justifyContent:"space-between",marginBottom:2}}>
+                      <div style={{fontSize:11,color:"#b8a0d8",display:"flex",justifyContent:"space-between",marginBottom:2}}>
                         <span>{"Spécialisation de branche"}</span>
                         <span style={{fontWeight:"bold"}}>{"×"+d.branchMult.toFixed(2)}</span>
                       </div>
                     )}
                     {d.habMult&&d.habMult!==1&&(
-                      <div style={{fontSize:9,color:"#b8a0d8",display:"flex",justifyContent:"space-between"}}>
+                      <div style={{fontSize:11,color:"#b8a0d8",display:"flex",justifyContent:"space-between"}}>
                         <span>{"Habitabilité planétaire"}</span>
                         <span style={{fontWeight:"bold"}}>{"×"+d.habMult.toFixed(2)}</span>
                       </div>
@@ -11928,7 +11902,7 @@ function PlayersPanel({user,planets,lp,idx,myState,activePlanetIdx,onPick,gSeed,
                   </div>
                 ):null}
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:10,padding:"10px 12px",background:"rgba(50,80,140,0.25)",borderRadius:6,border:"1px solid rgba(120,180,240,0.4)"}}>
-                  <span style={{fontSize:11,color:"#c8e0ff",fontWeight:"bold",letterSpacing:1}}>{"⚡ TOTAL"}</span>
+                  <span style={{fontSize:13,color:"#c8e0ff",fontWeight:"bold",letterSpacing:0.35}}>{"⚡ TOTAL"}</span>
                   <span style={{fontSize:16,color:"#c8e0ff",fontWeight:"bold"}}>{powerFmt(d.total)}</span>
                 </div>
               </div>
@@ -11973,34 +11947,34 @@ function TechChoiceModal({state,onChoose,onClose}){
     // No eligible tech — auto-cancel and refund as a boost
     return (
       <div onClick={onClose} style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,8,0.85)",zIndex:9998,display:"flex",alignItems:"center",justifyContent:"center",padding:20,backdropFilter:"blur(8px)"}}>
-        <div onClick={function(e){e.stopPropagation();}} style={{background:"linear-gradient(145deg,rgba(20,15,35,0.98),rgba(10,8,20,0.98))",border:"1px solid #6644aa",borderRadius:10,padding:18,maxWidth:400,fontFamily:"monospace",color:"#d8b8ff"}}>
+        <div className="ui-menu ui-sheet" onClick={function(e){e.stopPropagation();}} style={{padding:18,maxWidth:400,fontFamily:"var(--gx-font)",color:"#d8b8ff"}}>
           <div style={{fontSize:13,fontWeight:"bold",marginBottom:8,color:"#fff"}}>{"\u{1F52C} DONNEES DE RECHERCHE"}</div>
-          <div style={{fontSize:10,color:"#9a8ac0",marginBottom:14,lineHeight:1.5}}>{"Aucune technologie n\u2019est actuellement \u00E9ligible (toutes ma\u00EEtris\u00E9es ou pr\u00E9requis manquants). Le cr\u00E9dit est conserv\u00E9 pour plus tard."}</div>
-          <button onClick={onClose} style={{width:"100%",padding:"8px 0",background:"rgba(60,40,90,0.85)",border:"1px solid #8866cc",borderRadius:6,color:"#fff",fontSize:10,cursor:"pointer",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1}}>{"FERMER"}</button>
+          <div style={{fontSize:12,color:"#9a8ac0",marginBottom:14,lineHeight:1.5}}>{"Aucune technologie n\u2019est actuellement \u00E9ligible (toutes ma\u00EEtris\u00E9es ou pr\u00E9requis manquants). Le cr\u00E9dit est conserv\u00E9 pour plus tard."}</div>
+          <button onClick={onClose} style={{width:"100%",padding:"8px 0",background:"rgba(60,40,90,0.85)",border:"1px solid #8866cc",borderRadius:6,color:"#fff",fontSize:12,cursor:"pointer",fontFamily:"var(--gx-font)",fontWeight:"bold",letterSpacing:0.35}}>{"FERMER"}</button>
         </div>
       </div>
     );
   }
   return (
     <div onClick={onClose} style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,8,0.85)",zIndex:9998,display:"flex",alignItems:"center",justifyContent:"center",padding:20,backdropFilter:"blur(8px)"}}>
-      <div onClick={function(e){e.stopPropagation();}} style={{background:"linear-gradient(145deg,rgba(20,15,35,0.98),rgba(10,8,20,0.98))",border:"1px solid #6644aa",borderRadius:10,padding:18,maxWidth:520,width:"100%",maxHeight:"90vh",overflowY:"auto",fontFamily:"monospace",color:"#d8b8ff",boxShadow:"0 0 30px rgba(170,100,255,0.4)"}}>
+      <div className="ui-menu ui-sheet" onClick={function(e){e.stopPropagation();}} style={{padding:18,maxWidth:520,width:"100%",maxHeight:"90vh",overflowY:"auto",fontFamily:"var(--gx-font)",color:"#d8b8ff"}}>
         <div style={{borderBottom:"1px solid #4a3070",paddingBottom:10,marginBottom:12}}>
-          <div style={{fontSize:14,fontWeight:"bold",letterSpacing:1,color:"#fff"}}>{"\u{1F52C} DONN\u00C9ES DE RECHERCHE"}</div>
-          <div style={{fontSize:9,color:"#9a8ac0",marginTop:6,lineHeight:1.4}}>{"Ton expedition a r\u00E9cup\u00E9r\u00E9 des donn\u00E9es technologiques. Choisis une recherche \u00E0 d\u00E9bloquer (+1 niveau gratuit) :"}</div>
+          <div style={{fontSize:14,fontWeight:"bold",letterSpacing:0.35,color:"#fff"}}>{"\u{1F52C} DONN\u00C9ES DE RECHERCHE"}</div>
+          <div style={{fontSize:11,color:"#9a8ac0",marginTop:6,lineHeight:1.4}}>{"Ton expedition a r\u00E9cup\u00E9r\u00E9 des donn\u00E9es technologiques. Choisis une recherche \u00E0 d\u00E9bloquer (+1 niveau gratuit) :"}</div>
         </div>
         {picked.map(function(t){
           var curLvl=(state&&state.tech&&state.tech[t.id])||0;
           return (
-            <div key={t.id} onClick={function(){onChoose(t.id);}} style={{background:"rgba(40,25,70,0.5)",border:"1px solid #5588cc",borderRadius:8,padding:10,marginBottom:8,cursor:"pointer"}}>
+            <div className="ui-card" key={t.id} onClick={function(){onChoose(t.id);}} style={{padding:10,marginBottom:8,cursor:"pointer"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                <div style={{fontSize:11,fontWeight:"bold",color:"#fff",letterSpacing:0.5}}>{t.name}</div>
-                <div style={{fontSize:9,color:"#a8e0a8",fontWeight:"bold"}}>{"Niv "+curLvl+" \u2192 "+(curLvl+1)}</div>
+                <div style={{fontSize:13,fontWeight:"bold",color:"#fff",letterSpacing:0.5}}>{t.name}</div>
+                <div style={{fontSize:11,color:"#a8e0a8",fontWeight:"bold"}}>{"Niv "+curLvl+" \u2192 "+(curLvl+1)}</div>
               </div>
-              <div style={{fontSize:8,color:"#9a8ac0",marginTop:4,lineHeight:1.3}}>{t.desc}</div>
+              <div style={{fontSize:11,color:"#9a8ac0",marginTop:4,lineHeight:1.3}}>{t.desc}</div>
             </div>
           );
         })}
-        <button onClick={onClose} style={{width:"100%",padding:"8px 0",background:"rgba(20,15,30,0.8)",border:"1px solid #4a3070",borderRadius:6,color:"#9a8ac0",fontSize:9,cursor:"pointer",fontFamily:"monospace",letterSpacing:1,marginTop:4}}>{"PLUS TARD"}</button>
+        <button onClick={onClose} style={{width:"100%",padding:"8px 0",background:"rgba(20,15,30,0.8)",border:"1px solid #4a3070",borderRadius:6,color:"#9a8ac0",fontSize:11,cursor:"pointer",fontFamily:"var(--gx-font)",letterSpacing:0.35,marginTop:4}}>{"PLUS TARD"}</button>
       </div>
     </div>
   );
@@ -12324,7 +12298,7 @@ function Dash({user,onOut}){
         if(activePlanetIdx===null)setMyState(ns);
         setShowTechChoice(false);
       }} onClose={function(){setShowTechChoice(false);}}/>:null}
-      {showMissions&&<MissionsModal state={activePlanetIdx===null?myState:loadGS(user.id)} onClaim={handleClaimMission} onClose={()=>setShowMissions(false)}/>}
+      {showMissions&&<MissionsModal planet={natal} state={activePlanetIdx===null?myState:loadGS(user.id)} onClaim={handleClaimMission} onClose={()=>setShowMissions(false)}/>}
       {showEmpire&&<EmpireModal userId={user.id} planets={planets} natalIdx={idx} activePlanetIdx={activePlanetIdx} onSwitch={newIdx=>setActivePlanetIdx(newIdx)} onClose={()=>setShowEmpire(false)}/>}
       {showProfile&&(()=>{
         const profState=activePlanetIdx===null?myState:loadGS(user.id);
@@ -12406,7 +12380,7 @@ function Dash({user,onOut}){
           <PlayersPanel memory={directoryMemory.current} user={user} planets={planets} lp={lp} idx={idx} myState={myState} activePlanetIdx={activePlanetIdx} onPick={pick} gSeed={gSeed}/>
         )}
         {tab==="missions"&&myState&&(
-          <MissionsModal memory={missionMemory.current} state={activePlanetIdx===null?myState:loadGS(user.id)} onClaim={handleClaimMission} onClose={()=>setTab("galaxy")} inline={true}/>
+          <MissionsModal planet={natal} memory={missionMemory.current} state={activePlanetIdx===null?myState:loadGS(user.id)} onClaim={handleClaimMission} onClose={()=>setTab("galaxy")} inline={true}/>
         )}
         {tab==="empire"&&(()=>{
           const natSt=loadGS(user.id);
@@ -12488,40 +12462,8 @@ function AudioControls({onLogout}){
   
   return(<div className="gx-audio" style={_rs4}>
       {showPanel&&(<div onClick={(e)=>{if(e.target===e.currentTarget)setShowPanel(false);}} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:8999,background:"rgba(0,0,0,0.3)"}}/>)}
-      {showPanel&&(
-        <div style={{background:"rgba(4,10,24,.98)",border:"1px solid #1a3a60",borderRadius:14,padding:"14px 16px",width:220,boxShadow:"0 0 30px rgba(0,10,50,.9)",maxHeight:"80vh",overflow:"auto",WebkitOverflowScrolling:"touch"}}>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-            <div style={{fontSize:9,color:"#3a6a9a",letterSpacing:2,fontFamily:"monospace"}}>{"AUDIO"}</div>
-            <button onClick={()=>setShowPanel(false)} style={{background:"transparent",border:"1px solid #3a6a9a",borderRadius:5,color:"#5588aa",fontSize:11,padding:"3px 9px",cursor:"pointer",fontFamily:"monospace",lineHeight:1,fontWeight:"bold"}}>×</button>
-          </div>
-          {!started&&<div style={{fontSize:9,color:"#cc8844",fontFamily:"monospace",marginBottom:10,padding:"6px 8px",background:"rgba(80,40,0,.3)",borderRadius:6,border:"1px solid #3a2010"}}>{"Bouge un slider pour activer"}</div>}
-          <div style={{marginBottom:12}}>
-            <div style={{fontSize:9,color:"#5588aa",fontFamily:"monospace",marginBottom:6}}>{"🎵 Musique"}</div>
-            <input type="range" min="0" max="1" step="0.05" value={musicVol}
-              onChange={e=>handleMusic(parseFloat(e.target.value))}
-              style={{width:"100%",accentColor:"#3366cc",cursor:"pointer",height:4}}/>
-            <div style={{fontSize:8,color:"#2a4060",fontFamily:"monospace",textAlign:"right",marginTop:2}}>{Math.round(musicVol*100)+"%"}</div>
-          </div>
-          <div style={{marginBottom:12}}>
-            <div style={{fontSize:9,color:"#5588aa",fontFamily:"monospace",marginBottom:6}}>{"🔊 Effets"}</div>
-            <input type="range" min="0" max="1" step="0.05" value={sfxVol}
-              onChange={e=>handleSfx(parseFloat(e.target.value))}
-              style={{width:"100%",accentColor:"#3366cc",cursor:"pointer",height:4}}/>
-            <div style={{fontSize:8,color:"#2a4060",fontFamily:"monospace",textAlign:"right",marginTop:2}}>{Math.round(sfxVol*100)+"%"}</div>
-          </div>
-          <button onClick={toggleMute} style={{width:"100%",padding:"8px 0",borderRadius:6,border:"1px solid "+(muted?"#662222":"#1a3a60"),background:muted?"rgba(60,15,15,.6)":"rgba(20,40,80,.5)",color:muted?"#ff7070":"#9abcd8",fontSize:10,fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold",cursor:"pointer"}}>
-            {muted?"🔇 RÉACTIVER LE SON":"🔊 COUPER LE SON"}
-          </button>
-          
-          {onLogout&&(
-            <div style={{marginTop:14,paddingTop:12,borderTop:"1px dashed rgba(80,40,40,0.3)"}}>
-              <button onClick={()=>{setShowPanel(false);onLogout();}} style={{width:"100%",padding:"8px 0",borderRadius:6,border:"1px solid rgba(140,60,60,0.4)",background:"rgba(40,15,15,0.4)",color:"#cc8080",fontSize:10,fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold",cursor:"pointer"}}>
-                {"⏏ DÉCONNEXION"}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {showPanel&&<SoundPanel started={started} muted={muted} close={()=>setShowPanel(false)}
+        music={musicVol} sfx={sfxVol} onMusic={handleMusic} onSfx={handleSfx} toggle={toggleMute} logout={onLogout}/>}
       <button className="gx-tool settings" aria-label="Réglages" onClick={()=>setShowPanel(p=>!p)}><Icon name={muted?"muted":"settings"}/></button>
     </div>
   );
@@ -12711,8 +12653,8 @@ export default function App(){
   },[user]);
   if(!ready)return <div style={{minHeight:"100svh",height:"100dvh",background:"#000005",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"monospace",color:"#1e3050",fontSize:10,letterSpacing:3}}>INIT...</div>;
   return(<>
-      <div id="portrait-lock" style={{display:"none",position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9999,background:"#000005",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:16}}>
-        <div style={{fontSize:48}}>{"🔄"}</div>
+      <div className="ui-menu" id="portrait-lock" style={{display:"none",position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9999,background:"#000005",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:16}}>
+        <Emblem name="planet"/>
         <div style={{color:"#77aadd",fontFamily:"monospace",fontSize:14,textAlign:"center",padding:"0 24px"}}>{"Tourne ton téléphone"}</div>
         <div style={{color:"#2a4a6a",fontFamily:"monospace",fontSize:10,textAlign:"center"}}>{"Galaxia se joue en mode paysage"}</div>
       </div>

@@ -5,7 +5,7 @@ import {noiseMap} from './galaxySky';
 import {Icon} from './Menus';
 import './profile.css';
 
-function HomeWorld({planet}){
+export function HomeWorld({planet,resolution=512}){
   const mount=useRef();
   useEffect(()=>{
     const host=mount.current;
@@ -19,7 +19,7 @@ function HomeWorld({planet}){
     mesh.rotation.z=-planet.tilt*Math.PI/180;
     scene.add(mesh);
     const worlds=[{mesh,size:1}];
-    renderer.setSize(512,512,false);
+    renderer.setSize(resolution,resolution,false);
     host.appendChild(renderer.domElement);
     const still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let id,last=-100;
@@ -41,7 +41,7 @@ function HomeWorld({planet}){
       });
       atlas.dispose();renderer.dispose();renderer.forceContextLoss();
     };
-  },[planet]);
+  },[planet,resolution]);
   return <div className="pf-globe" ref={mount} aria-hidden="true"/>;
 }
 
