@@ -1,4 +1,9 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { orbitalLife, beltRadius } from "./orbitalLife";
+import { borealIndices, atmosphere, galaxySky, markHome, solarGlow } from "./galaxySky";
+import { planetMesh, updateDetail } from "./planetSurface";
+import * as THREE from "three";
+import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from "react";
+window.THREE=THREE;
 
 // ══════════════════════════════════════════════════════
 // AUDIO ENGINE
@@ -266,7 +271,7 @@ const loadUsers=()=>{try{return JSON.parse(localStorage.getItem(K.users)||"{}");
 const saveUsers=u=>{try{localStorage.setItem(K.users,JSON.stringify(u));}catch{}};
 const Auth={
   async reg(e,p,n){const u=loadUsers(),k=e.toLowerCase().trim();if(u[k])return{ok:false,err:"Email déjà utilisé."};const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);u[k]={id,hash:await hashPw(p),name:n,email:k};saveUsers(u);return{ok:true,user:{id,email:k,name:n}};},
-  async login(e,p){const u=loadUsers(),k=e.toLowerCase().trim(),r=u[k];if(!r)return{ok:false,err:"Email introuvable."};/* TEMP RECOVERY: password check disabled */return{ok:true,user:{id:r.id,email:k,name:r.name}};},
+  async login(e,p){const u=loadUsers(),k=e.toLowerCase().trim(),r=u[k];if(!r)return{ok:false,err:"Email introuvable."};if(!r.hash||await hashPw(p)!==r.hash)return{ok:false,err:"Mot de passe incorrect."};return{ok:true,user:{id:r.id,email:k,name:r.name}};},
   saveSession:u=>{try{localStorage.setItem(K.session,JSON.stringify(u));}catch{}},
   loadSession:()=>{try{return JSON.parse(localStorage.getItem(K.session));}catch{return null;}},
   clearSession:()=>{try{localStorage.removeItem(K.session);}catch{}},
@@ -3664,33 +3669,37 @@ function orbitPos(p,t){
   return{x,y:yi,z};
 }
 
-function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
+function disposeGalaxyScene(scene,sky){
+  sky.dispose();
+  const owned=new Set();
+  scene.traverse(obj=>{
+    // Planet spheres are shared by both views, as is Three's sprite quad.
+    if(obj.geometry&&!obj.isSprite&&!obj.geometry.userData.sharedSphere)owned.add(obj.geometry);
+    for(const material of [].concat(obj.material||[])){
+      owned.add(material);
+      if(material.map)owned.add(material.map);
+    }
+    if(obj.isInstancedMesh&&obj.dispose)owned.add(obj);
+  });
+  owned.forEach(x=>x.dispose());
+}
+
+function GalaxyMap3D({renderer,active,planets,playerIdx,myColonyIndices,onSelect,gSeed}){
   const mountRef=useRef(),stateRef=useRef({});
+  const selectRef=useRef(onSelect);selectRef.current=onSelect;
   const camDrag=useRef({on:false,x:0,y:0,theta:0.4,phi:0.8,vTheta:0,vPhi:0,dist:28,moved:false,tx:0,ty:0,tz:0,panMode:false,pMoved:false});
-  useEffect(()=>{
-    if(!window.THREE||!planets||!mountRef.current)return;
-    const T=window.THREE,div=mountRef.current;
-    if(stateRef.current.af)cancelAnimationFrame(stateRef.current.af);
-    if(stateRef.current.renderer){try{stateRef.current.renderer.forceContextLoss&&stateRef.current.renderer.forceContextLoss();}catch(e){}stateRef.current.renderer.dispose();while(div.firstChild)div.removeChild(div.firstChild);}
-    const W=div.clientWidth||window.innerWidth||500,H=div.clientHeight||window.innerHeight||400;
-    const renderer=new T.WebGLRenderer({antialias:true,alpha:false});
-    renderer.setSize(W,H);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-    renderer.setClearColor(0x000005,1);div.appendChild(renderer.domElement);
+  useLayoutEffect(()=>{
+    const T=THREE,div=mountRef.current;
+    const W=window.innerWidth,H=window.innerHeight;
     const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,W/H,0.1,500);
-    const nebCv=genNebulaTexture(gSeed,1024),nebTex=new T.CanvasTexture(nebCv);
-    const nebMesh=new T.Mesh(new T.SphereGeometry(220,32,32),new T.MeshBasicMaterial({map:nebTex,side:T.BackSide,transparent:true,opacity:.85,depthWrite:false}));
-    scene.add(nebMesh);
-    // Second nebula layer rotating opposite direction for depth parallax
-    const nebCv2=genNebulaTexture(gSeed+31337,1024),nebTex2=new T.CanvasTexture(nebCv2);
-    const nebMesh2=new T.Mesh(new T.SphereGeometry(180,32,32),new T.MeshBasicMaterial({map:nebTex2,side:T.BackSide,transparent:true,opacity:.45,depthWrite:false,blending:T.AdditiveBlending}));
-    scene.add(nebMesh2);
+    const sky=galaxySky(T,scene,planets,gSeed);
     // Star layers — will twinkle at different frequencies
     const starLayers=[];
     [[5000,100,180,.12,.95,0xffffff,2.4],[3000,80,130,.18,.6,0xddeeff,1.7],[1500,60,100,.28,.4,0xaaccff,1.1],[800,50,80,.38,.3,0xffffcc,0.8]].forEach(([cnt,mn,mx,sz,op,col,freq])=>{
       const sp=new Float32Array(cnt*3);
       for(let i=0;i<cnt*3;i+=3){const a=Math.random()*Math.PI*2,b=Math.acos(2*Math.random()-1),r=mn+Math.random()*(mx-mn);sp[i]=r*Math.sin(b)*Math.cos(a);sp[i+1]=r*Math.sin(b)*Math.sin(a);sp[i+2]=r*Math.cos(b);}
       const sg=new T.BufferGeometry();sg.setAttribute("position",new T.BufferAttribute(sp,3));
-      const mat=new T.PointsMaterial({color:col,size:sz,transparent:true,opacity:op});
+      const mat=new T.PointsMaterial({color:col,size:sz*.72,transparent:true,opacity:op,depthWrite:false});
       const pts=new T.Points(sg,mat);
       scene.add(pts);
       starLayers.push({mat,baseOp:op,freq,phase:Math.random()*Math.PI*2});
@@ -3780,27 +3789,13 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
     let nextShipAt=1+Math.random()*3;
     // Camera zoom target when a planet is clicked/selected
     const zoomTarget={active:false,target:null,startDist:0,t:0};
-    const mwp=new Float32Array(4000);
-    for(let i=0;i<4000;i+=3){const a=Math.random()*Math.PI*2,s=(Math.random()-.5)*.25,r=90+Math.random()*40;mwp[i]=r*Math.cos(a);mwp[i+1]=r*Math.sin(s)*6;mwp[i+2]=r*Math.sin(a);}
+    const mwp=new Float32Array(1334*3);
+    for(let i=0;i<mwp.length;i+=3){const a=Math.random()*Math.PI*2,s=(Math.random()-.5)*.25,r=90+Math.random()*40;mwp[i]=r*Math.cos(a);mwp[i+1]=r*Math.sin(s)*6;mwp[i+2]=r*Math.sin(a);}
     const mwg=new T.BufferGeometry();mwg.setAttribute("position",new T.BufferAttribute(mwp,3));
     scene.add(new T.Points(mwg,new T.PointsMaterial({color:0x8899cc,size:.08,transparent:true,opacity:.3})));
     const sunMesh=new T.Mesh(new T.SphereGeometry(1.2,32,32),new T.MeshBasicMaterial({color:0xfff8e0}));scene.add(sunMesh);
-    // Softer, more realistic corona — tighter layers with lower opacity and warmer gradient
-    [[1.6,.18,0xfff0b0],[2.2,.08,0xffdd70],[3.2,.04,0xffb040],[5.0,.015,0xff7020]].forEach(([r,op,col])=>{
-      scene.add(new T.Mesh(new T.SphereGeometry(r,24,24),new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false})));
-    });
-    const flareCv=document.createElement("canvas");flareCv.width=flareCv.height=128;
-    const fCtx=flareCv.getContext("2d"),fGrad=fCtx.createRadialGradient(64,64,0,64,64,64);
-    // Softer, more natural falloff
-    fGrad.addColorStop(0,"rgba(255,250,220,0.85)");
-    fGrad.addColorStop(0.15,"rgba(255,235,170,0.55)");
-    fGrad.addColorStop(0.45,"rgba(255,195,100,0.18)");
-    fGrad.addColorStop(0.75,"rgba(255,150,60,0.05)");
-    fGrad.addColorStop(1,"rgba(255,100,30,0)");
-    fCtx.fillStyle=fGrad;fCtx.fillRect(0,0,128,128);
-    const flare=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(flareCv),transparent:true,opacity:.35,blending:T.AdditiveBlending,depthTest:false}));
-    flare.scale.set(4.5,4.5,1);scene.add(flare);
-    scene.add(new T.PointLight(0xfff5e0,2.2,80));scene.add(new T.AmbientLight(0x030510,.8));
+    const flare=solarGlow(T,scene);
+    scene.add(new T.PointLight(0xfff5e0,2.2,80));scene.add(new T.AmbientLight(0x263957,.88));
     planets.forEach(p=>{
       const pts=[];
       for(let a=0;a<=Math.PI*2;a+=Math.PI/48){
@@ -3815,26 +3810,14 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
     const planetMeshes=[];
     planets.forEach((p,i)=>{
       const size=(0.14+(p.size/15000)*0.24)*1.7*(p.isWild?0.75:1); // wilds slightly smaller
-      const miniTex=new T.CanvasTexture(genMiniTexture(p));miniTex.anisotropy=2;
-      const mat=p.isWild
-        ?new T.MeshPhongMaterial({map:miniTex,bumpMap:miniTex,bumpScale:.01,shininess:10,transparent:true,opacity:0.55,emissive:new T.Color(0.15,0.18,0.25),emissiveIntensity:0.4})
-        :new T.MeshPhongMaterial({map:miniTex,bumpMap:miniTex,bumpScale:.015,shininess:p.water>20?20:5});
-      const mesh=new T.Mesh(new T.SphereGeometry(size,24,24),mat);
+      const mesh=planetMesh(p,size,sky.atlas);
       scene.add(mesh);
-      // Wild planets get a soft white halo to mark them as "dormant/available"
-      if(p.isWild){
-        const halo=new T.Mesh(new T.SphereGeometry(size*1.45,16,16),new T.MeshBasicMaterial({color:0xddeeff,transparent:true,opacity:0.09,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false}));
-        mesh.add(halo);
-      }
-      const GC3={Tellurique:0x3d8a50,Gazeuse:0xc87828,Glaciale:0x70b8d8,Desertique:0xc8a040,Oceanique:0x1858c8,Volcanique:0xb02818,Forestiere:0x287028};
-      const ac=({Dense:new T.Color(.28,.52,1),Legere:new T.Color(.35,.6,1),Toxique:new T.Color(.55,.85,.2),Respirable:new T.Color(.25,.55,1),Tempetueuse:new T.Color(.6,.45,.85)})[p.atmos];
-      if(ac)mesh.add(new T.Mesh(new T.SphereGeometry(size*1.18,16,16),new T.MeshBasicMaterial({color:ac,transparent:true,opacity:.07,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false})));
+      atmosphere(T,mesh,p,i===playerIdx);
       if(i===playerIdx){
-        const rMesh=new T.Mesh(new T.RingGeometry(size*1.7,size*2.2,32),new T.MeshBasicMaterial({color:0xffd700,transparent:true,opacity:.85,side:T.DoubleSide}));
-        rMesh.rotation.x=Math.PI/2;mesh.add(rMesh);
+        markHome(T,mesh,1);
       }else if(myColonyIndices&&myColonyIndices.indexOf(i)>=0){
         // Cyan ring for my colonies (distinct from golden natal ring)
-        const rMesh=new T.Mesh(new T.RingGeometry(size*1.7,size*2.2,32),new T.MeshBasicMaterial({color:0x66bbff,transparent:true,opacity:.75,side:T.DoubleSide}));
+        const rMesh=new T.Mesh(new T.RingGeometry(1.7,2.2,32),new T.MeshBasicMaterial({color:0x66bbff,transparent:true,opacity:.75,side:T.DoubleSide}));
         rMesh.rotation.x=Math.PI/2;mesh.add(rMesh);
       }
       const lCv=document.createElement("canvas");lCv.width=256;lCv.height=56;
@@ -3842,12 +3825,13 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       const lCtx=lCv.getContext("2d");lCtx.fillStyle=i===playerIdx?"rgba(255,215,0,.95)":isMyCol?"rgba(120,200,255,.95)":p.isWild?"rgba(220,235,255,.7)":"rgba(160,200,240,.9)";
       lCtx.font=(p.isWild&&!isMyCol?"":"bold ")+"18px monospace";lCtx.textAlign="center";lCtx.fillText(p.name,128,38);
       const lMat=new T.SpriteMaterial({map:new T.CanvasTexture(lCv),transparent:true,opacity:0,depthTest:false});
-      const sprite=new T.Sprite(lMat);sprite.scale.set(1.8,.4,1);sprite.position.set(0,size+.32,0);mesh.add(sprite);
+      const sprite=new T.Sprite(lMat);sprite.scale.set(1.8/size,.4/size,1);sprite.position.set(0,1+.32/size,0);mesh.add(sprite);
       planetMeshes.push({mesh,planet:p,size,labelMat:lMat});
     });
-    stateRef.current={renderer,scene,cam,planetMeshes};
+    let running=false;
     const raycaster=new T.Raycaster();
     const oD=e=>{
+      if(!running)return;
       const cd=camDrag.current;
       if(e.touches&&e.touches.length===2){
         // Pinch + two-finger pan start
@@ -3866,6 +3850,7 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       cd.vTheta=0;cd.vPhi=0;
     };
     const oM=e=>{
+      if(!running)return;
       const cd=camDrag.current;
       // Two-finger: pinch zoom + pan target
       if(e.touches&&e.touches.length===2){
@@ -3921,6 +3906,7 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       cd.x=cx;cd.y=cy;
     };
     const oU=e=>{
+      if(!running)return;
       const cd=camDrag.current;
       // Reset multi-touch state when fingers lift
       cd.pinchDist=null;cd.pinchCx=null;cd.pinchCy=null;
@@ -3941,13 +3927,13 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
             zoomTarget.active=true;
             zoomTarget.startDist=cd.dist;
             zoomTarget.t=0;
-            setTimeout(()=>onSelect(idx2),280);
+            setTimeout(()=>selectRef.current(idx2),280);
           }
         }
       }
       cd.startedHere=false;
     };
-    const onWheel=e=>{const cd=camDrag.current;cd.dist=Math.max(3,Math.min(80,cd.dist+e.deltaY*.025));};
+    const onWheel=e=>{if(!running)return;const cd=camDrag.current;cd.dist=Math.max(3,Math.min(80,cd.dist+e.deltaY*.025));};
     const onContextMenu=e=>e.preventDefault();
     renderer.domElement.addEventListener("contextmenu",onContextMenu);
     renderer.domElement.addEventListener("mousedown",oD);renderer.domElement.addEventListener("touchstart",oD,{passive:false});
@@ -3956,13 +3942,18 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
     renderer.domElement.addEventListener("wheel",onWheel,{passive:true});
     // Prevent browser zoom interfering with our pinch
     renderer.domElement.style.touchAction="none";
-    const ro=new ResizeObserver(()=>{const W2=div.clientWidth||window.innerWidth,H2=div.clientHeight||window.innerHeight;renderer.setSize(W2,H2);cam.aspect=W2/H2;cam.updateProjectionMatrix();});
-    ro.observe(div);
-    window.addEventListener("orientationchange",()=>setTimeout(()=>{const W2=div.clientWidth,H2=div.clientHeight;if(W2&&H2){renderer.setSize(W2,H2);cam.aspect=W2/H2;cam.updateProjectionMatrix();}},150));
-    let t=0,af,idleTime=0,lastInteract=Date.now();
-    const cinematicRef={enabled:true};
+    const resize=()=>{
+      if(!running)return;
+      const w=div.clientWidth||window.innerWidth,h=div.clientHeight||window.innerHeight;
+      if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
+      cam.aspect=w/h;cam.updateProjectionMatrix();
+    };
+    const mapObserver=new ResizeObserver(resize);mapObserver.observe(div);
+    window.addEventListener('resize',resize);
+    let t=0,af,lastInteract=Date.now();
+
     // Track user interaction to toggle cinematic mode
-    const markInteract=()=>{lastInteract=Date.now();};
+    const markInteract=()=>{if(running)lastInteract=Date.now();};
     renderer.domElement.addEventListener("mousedown",markInteract);
     renderer.domElement.addEventListener("touchstart",markInteract);
     renderer.domElement.addEventListener("wheel",markInteract);
@@ -3986,11 +3977,7 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
       // Flip camera "up" when in inverted hemisphere to prevent mirror/jitter at poles
       cam.up.set(0,wPhi<Math.PI?1:-1,0);
       cam.lookAt(cd.tx,cd.ty,cd.tz);
-      // Nebula rotation — two layers in opposite directions for parallax
-      nebMesh.rotation.y=t*.015;
-      nebMesh2.rotation.y=-t*.008;
-      nebMesh2.rotation.x=t*.004;
-      // Twinkle regular stars subtly
+    // Twinkle regular stars subtly
       starLayers.forEach(l=>{
         l.mat.opacity=l.baseOp*(0.85+0.15*Math.sin(t*l.freq+l.phase));
       });
@@ -4096,25 +4083,33 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
         co.trailLine.material.opacity=0.7*fade;
       }
       planetMeshes.forEach(({mesh,planet:p,size,labelMat})=>{
-        const pos=orbitPos(p,t);mesh.position.set(pos.x,pos.y,pos.z);mesh.rotation.y=t*.4+p.orbitAngle3d;
+        const pos=orbitPos(p,t);mesh.position.set(pos.x,pos.y,pos.z);mesh.rotation.y=performance.now()*.000022+p.orbitAngle3d;
         const dist=cam.position.distanceTo(mesh.position);labelMat.opacity=dist<14?Math.min(1,(14-dist)/5):0;
       });
-      const pulse=.97+Math.sin(t*1.2)*.03;sunMesh.scale.setScalar(pulse);flare.material.opacity=.3+Math.sin(t*1.5)*.06;
+      updateDetail(planetMeshes,cam,performance.now());
+      sky.update(cam,planetMeshes);
+      const pulse=.97+Math.sin(t*1.2)*.03;sunMesh.scale.setScalar(pulse);flare.material.opacity=.92+Math.sin(t*1.5)*.06;
       renderer.render(scene,cam);
     };
-    loop();stateRef.current.af=af;
+    stateRef.current.start=()=>{
+      running=true;div.appendChild(renderer.domElement);
+      resize();lastInteract=Date.now();loop();
+      return ()=>{running=false;cancelAnimationFrame(af);camDrag.current.on=false;};
+    };
     return()=>{
-      cancelAnimationFrame(stateRef.current.af);ro.disconnect();
+      mapObserver.disconnect();cancelAnimationFrame(af);window.removeEventListener('resize',resize);
       renderer.domElement.removeEventListener("mousedown",oD);renderer.domElement.removeEventListener("touchstart",oD);
       renderer.domElement.removeEventListener("mousedown",markInteract);renderer.domElement.removeEventListener("touchstart",markInteract);renderer.domElement.removeEventListener("wheel",markInteract);
       window.removeEventListener("mousemove",oM);window.removeEventListener("touchmove",oM);
       window.removeEventListener("mouseup",oU);window.removeEventListener("touchend",oU);
       renderer.domElement.removeEventListener("wheel",onWheel);
       renderer.domElement.removeEventListener("contextmenu",onContextMenu);
-      try{renderer.forceContextLoss&&renderer.forceContextLoss();}catch(e){}
-      renderer.dispose();while(div.firstChild)div.removeChild(div.firstChild);
+      disposeGalaxyScene(scene,sky);
     };
-  },[planets,playerIdx,gSeed,myColonyIndices&&myColonyIndices.join(",")]);
+  },[renderer,planets,playerIdx,gSeed,myColonyIndices]);
+  useLayoutEffect(()=>{
+    if(active)return stateRef.current.start();
+  },[active,renderer,planets,playerIdx,gSeed,myColonyIndices]);
   const recenter=()=>{
     const cd=camDrag.current;
     // Smoothly snap target back to origin
@@ -4125,8 +4120,6 @@ function GalaxyMap3D({planets,playerIdx,myColonyIndices,onSelect,gSeed}){
     <button onClick={recenter} style={{position:"absolute",bottom:12,left:12,padding:"5px 10px",background:"rgba(8,14,24,0.85)",border:"1px solid #1a3050",borderRadius:6,color:"#9abcd8",fontSize:10,cursor:"pointer",zIndex:5,backdropFilter:"blur(4px)",fontFamily:"monospace"}}>☀ RECENTRER</button>
   </div>;
 }
-
-
 // ─────────────────────────────────────────────────────────────────
 // ExplorationMode — first-person space sim prototype
 // Uses Three.js with FPS camera, virtual joystick + thrust button.
@@ -8020,7 +8013,10 @@ function CombatResultModal({result,targetPlanet,testMode,onClose}){
   );
 }
 
-function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnomalyFleet,onClose}){
+function ExplorationMode({renderer,startIndex,planets,playerIdx,gSeed,anomalies,myState,onLaunchAnomalyFleet,onClose}){
+
+  const nightWorld=planets.findIndex(p=>!p.isWild&&p.type==='Forestière');
+  const eclipseWorld=[...borealIndices(planets,gSeed),...planets.keys()].find(i=>planets[i].moons>0);
   const mountRef=useRef();
   const stateRef=useRef({});
   const ctrlRef=useRef({
@@ -8043,40 +8039,18 @@ function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnom
   const [radarOn,setRadarOn]=useState(true);
   const [analyzeModal,setAnalyzeModal]=useState(null); // null or {anomaly}
 
-  useEffect(()=>{
-    if(!window.THREE||!planets||!mountRef.current)return;
-    const T=window.THREE,div=mountRef.current;
-    const W=div.clientWidth||window.innerWidth,H=div.clientHeight||window.innerHeight;
-
-    // Renderer
-    const renderer=new T.WebGLRenderer({antialias:true,alpha:false});
-    renderer.setSize(W,H);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-    renderer.setClearColor(0x000005,1);
-    div.appendChild(renderer.domElement);
-
+  useLayoutEffect(()=>{
+    const T=THREE,div=mountRef.current;
+    const W=window.innerWidth,H=window.innerHeight;
     // Scene + camera
     const scene=new T.Scene();
-    const cam=new T.PerspectiveCamera(75,W/H,0.5,5000);
+    const cam=new T.PerspectiveCamera(75,W/H,0.08,5000);
     ctrlRef.current.velocity=new T.Vector3(0,0,0);
 
     // ── World scale: ×15 vs galaxy view ──
     const SCALE=15;
 
-    // Far nebula sphere (reuse generator)
-    const nebTex=new T.CanvasTexture(genNebulaTexture(gSeed,1024));
-    const nebMesh=new T.Mesh(
-      new T.SphereGeometry(2500,32,32),
-      new T.MeshBasicMaterial({map:nebTex,side:T.BackSide,transparent:true,opacity:0.85,depthWrite:false})
-    );
-    scene.add(nebMesh);
-    const nebTex2=new T.CanvasTexture(genNebulaTexture(gSeed+31337,1024));
-    const nebMesh2=new T.Mesh(
-      new T.SphereGeometry(2200,32,32),
-      new T.MeshBasicMaterial({map:nebTex2,side:T.BackSide,transparent:true,opacity:0.45,depthWrite:false,blending:T.AdditiveBlending})
-    );
-    scene.add(nebMesh2);
-
+    const sky=galaxySky(T,scene,planets,gSeed,SCALE);
     // Soft circular star texture (avoid pixel-square rendering)
     const starCv=document.createElement("canvas");starCv.width=starCv.height=32;
     const sCtx=starCv.getContext("2d");
@@ -8142,18 +8116,14 @@ function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnom
     scene.add(dust);
 
     // ── Sun at center, scaled up ──
-    [[24,.18,0xfff0b0],[33,.08,0xffdd70],[48,.04,0xffb040],[75,.015,0xff7020]].forEach(d=>{
-      scene.add(new T.Mesh(
-        new T.SphereGeometry(d[0],24,24),
-        new T.MeshBasicMaterial({color:d[2],transparent:true,opacity:d[1],side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false})
-      ));
-    });
+    scene.add(new T.Mesh(new T.SphereGeometry(1.2*SCALE,32,32),new T.MeshBasicMaterial({color:0xfff8e0})));
+    solarGlow(T,scene,SCALE);
     scene.add(new T.PointLight(0xfff5e0,2.2,1200));
-    scene.add(new T.AmbientLight(0x080a14,1.0));
+    scene.add(new T.AmbientLight(0x263957,.88));
 
     // ── Planets — scaled positions + sized for visibility ──
     const planetMeshes=[];
-    let myPlanetPos=null;
+
     planets.forEach((p,i)=>{
       // Compute position from orbit data (keep planets at roughly current angle)
       const a=(p.orbitAngle3d||0);
@@ -8166,26 +8136,12 @@ function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnom
       // Size: bigger than galaxy view so visible up close, but still small in immensity
       const size=(0.14+(p.size/15000)*0.24)*1.7*(p.isWild?0.75:1)*4;
 
-      const tex=new T.CanvasTexture(genMiniTexture(p,128));tex.anisotropy=2;
-      const mat=p.isWild
-        ?new T.MeshPhongMaterial({map:tex,bumpMap:tex,bumpScale:.01,shininess:10,transparent:true,opacity:0.65,emissive:new T.Color(0.15,0.18,0.25),emissiveIntensity:0.4})
-        :new T.MeshPhongMaterial({map:tex,bumpMap:tex,bumpScale:.015,shininess:p.water>20?20:5});
-      const mesh=new T.Mesh(new T.SphereGeometry(size,24,24),mat);
+      const mesh=planetMesh(p,size,sky.atlas);
       mesh.position.set(x,y,z);
+      mesh.userData.angle=p.orbitAngle3d;
       scene.add(mesh);
 
-      // Atmosphere halo
-      const atmCol=({Dense:new T.Color(.28,.52,1),Legere:new T.Color(.35,.6,1),Toxique:new T.Color(.55,.85,.2),Respirable:new T.Color(.25,.55,1),Tempetueuse:new T.Color(.6,.45,.85)})[p.atmos];
-      if(atmCol){
-        const halo=new T.Mesh(new T.SphereGeometry(size*1.18,16,16),new T.MeshBasicMaterial({color:atmCol,transparent:true,opacity:.07,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false}));
-        mesh.add(halo);
-      }
-      // Player ring
-      if(i===playerIdx){
-        const rMesh=new T.Mesh(new T.RingGeometry(size*1.7,size*2.2,32),new T.MeshBasicMaterial({color:0xffd700,transparent:true,opacity:.85,side:T.DoubleSide}));
-        rMesh.rotation.x=Math.PI/2;mesh.add(rMesh);
-        myPlanetPos=new T.Vector3(x,y,z);
-      }
+      atmosphere(T,mesh,p,i===playerIdx);
 
       planetMeshes.push({mesh,planet:p,pos:new T.Vector3(x,y,z),size});
     });
@@ -8249,21 +8205,38 @@ function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnom
       anomMeshes.push({grp:grp,body:body,halo:halo,anom:a,pos:new T.Vector3(ax,ay,az),size:anomSize,visAmount:0});
     }
 
-    // ── Initial camera placement: start near the player's natal planet, looking inward ──
-    if(myPlanetPos){
-      // Position camera offset from natal planet, looking toward galaxy center
-      const offset=new T.Vector3(8,3,8);
-      cam.position.copy(myPlanetPos).add(offset);
-      const lookTarget=new T.Vector3(0,0,0);
-      cam.lookAt(lookTarget);
+    const life=orbitalLife(scene,sky.atlas,planetMeshes);
+    // Frame the sunlit limb of home for every orbital orientation.
+    const focus=(index,mode)=>{
+      const chosen=planetMeshes[index];
+      const myPlanetPos=chosen.pos;
+      const control=ctrlRef.current;
+      control.velocity.set(0,0,0);
+      Object.assign(control,{joyActive:false,joyX:0,joyY:0,joyTouchId:null,thrustActive:false,brakeActive:false,
+        targetThrust:0,currentThrust:0,speed:0});
+      const radial=myPlanetPos.clone().normalize();
+      const up=new T.Vector3(0,1,0);
+      const offset=radial.clone().cross(up).normalize()
+        .addScaledVector(radial,-.72).addScaledVector(up,.34).normalize();
+      const distance=chosen.size*(cam.aspect<1?4.7:3.05);
+      cam.position.copy(myPlanetPos).addScaledVector(offset,distance);
+      const right=up.clone().cross(offset).normalize();
+      cam.lookAt(myPlanetPos.clone().addScaledVector(right,cam.aspect<1?0:distance*.17));
+      if(mode==='eclipse')life.eclipse(chosen,cam);
+      if(mode==='belt'){
+        cam.position.set(beltRadius,0,0);
+        cam.lookAt(beltRadius-2,0,36);
+      }
+      if(mode==='night'){
+        offset.copy(radial).addScaledVector(right,.58).normalize();
+        cam.position.copy(myPlanetPos).addScaledVector(offset,cam.aspect<1?distance:chosen.size*2.45);
+        cam.lookAt(myPlanetPos);
+      }
       // Initialize yaw/pitch from camera orientation
       const dir=new T.Vector3();cam.getWorldDirection(dir);
       ctrlRef.current.yaw=Math.atan2(-dir.x,-dir.z);
       ctrlRef.current.pitch=Math.asin(dir.y);
-    }else{
-      cam.position.set(40,8,40);
-      cam.lookAt(0,0,0);
-    }
+    };
 
     // ── Animation loop ──
     let af=0,lastT=performance.now(),hudT=0;
@@ -8311,7 +8284,18 @@ function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnom
       c.speed=sp;
       // Apply velocity
       cam.position.addScaledVector(c.velocity,dt);
+      // Do not fly through a planet or its near clipping plane.
+      for(const {pos,size,mesh} of planetMeshes){
+        const radius=size*1.14+.09;
+        if(cam.position.distanceToSquared(pos)<radius*radius){
+          tmpVec.subVectors(cam.position,pos).normalize();
+          cam.position.copy(pos).addScaledVector(tmpVec,radius);
+          c.velocity.addScaledVector(tmpVec,-Math.min(0,c.velocity.dot(tmpVec)));
+        }
+        mesh.rotation.y=mesh.userData.angle+now*.000022;
+      }
 
+      life.update(cam,c.velocity,dt);
       // ── Recycle dust around camera so it always feels populated ──
       // When particles drift out of bubble, respawn them in shell around camera
       const dustPos=dust.geometry.attributes.position.array;
@@ -8333,13 +8317,8 @@ function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnom
       }
       dust.geometry.attributes.position.needsUpdate=true;
 
-      // Keep nebula centered on camera (illusion of infinite background)
-      nebMesh.position.copy(cam.position);
-      nebMesh2.position.copy(cam.position);
-      // Rotate nebula slowly for ambient feel
-      nebMesh.rotation.y+=dt*0.005;
-      nebMesh2.rotation.y-=dt*0.003;
-
+      updateDetail(planetMeshes,cam,performance.now());
+      sky.update(cam,planetMeshes);
       // ── HUD: track nearest planet ──
       // Anomaly detection: progressive fade-in within 18 unit radius
       var DETECT_R=35;
@@ -8427,26 +8406,26 @@ function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnom
       renderer.render(scene,cam);
       af=requestAnimationFrame(animate);
     };
-    af=requestAnimationFrame(animate);
-    stateRef.current={renderer,scene,cam,af};
-
-    // ── Resize handler ──
-    const onResize=()=>{
-      const w=div.clientWidth||window.innerWidth,h=div.clientHeight||window.innerHeight;
-      renderer.setSize(w,h);
+    stateRef.current.visit=(index,mode)=>{
+      focus(index,mode);hudT=1;lastT=performance.now();
+    };
+    stateRef.current.start=index=>{
+      div.appendChild(renderer.domElement);
+      const resize=()=>{
+        const w=window.innerWidth,h=window.innerHeight;
+        if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
       cam.aspect=w/h;cam.updateProjectionMatrix();
+      };
+      resize();focus(index);hudT=1;lastT=performance.now();
+      window.addEventListener('resize',resize);
+      animate();
+      return ()=>{cancelAnimationFrame(af);window.removeEventListener('resize',resize);};
     };
-    window.addEventListener("resize",onResize);
-
-    // ── Cleanup ──
-    return()=>{
-      cancelAnimationFrame(af);
-      window.removeEventListener("resize",onResize);
-      try{renderer.forceContextLoss&&renderer.forceContextLoss();}catch(e){}
-      renderer.dispose();
-      while(div.firstChild)div.removeChild(div.firstChild);
-    };
-  },[planets,playerIdx,gSeed]);
+    return ()=>{cancelAnimationFrame(af);disposeGalaxyScene(scene,sky);};
+  },[renderer,planets,playerIdx,gSeed]);
+  useLayoutEffect(()=>{
+    if(startIndex!==null)return stateRef.current.start(startIndex);
+  },[startIndex,renderer,planets,playerIdx,gSeed]);
 
   // ── Touch handlers for joystick ──
   const onJoyStart=(e)=>{
@@ -8528,6 +8507,17 @@ function ExplorationMode({planets,playerIdx,gSeed,anomalies,myState,onLaunchAnom
         </div>
       </div>
 
+      <style>{`
+        .destinations{position:absolute;display:flex;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);gap:4px;z-index:6;pointer-events:auto}
+        .destinations button{white-space:nowrap;cursor:pointer;color:#d4edff;background:#07101fdb;border:1px solid #749ccc50;padding:10px 11px;border-radius:20px;font:12px system-ui}
+        .destinations button:active{background:#324769}
+        @media(max-width:680px){.destinations{bottom:calc(164px + env(safe-area-inset-bottom,0px))}}
+      `}</style>
+      <nav className="destinations" aria-label="Destinations en vol">
+        <button onClick={()=>stateRef.current.visit(nightWorld<0?playerIdx:nightWorld,'night')}>Côté nuit</button>
+        <button onClick={()=>stateRef.current.visit(eclipseWorld,'eclipse')}>Éclipse</button>
+        <button onClick={()=>stateRef.current.visit(0,'belt')}>Astéroïdes</button>
+      </nav>
       {/* Crosshair */}
       <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",pointerEvents:"none",zIndex:4}}>
         <div style={{width:24,height:24,border:"1px solid rgba(150,200,255,0.4)",borderRadius:"50%",position:"relative"}}>
@@ -9766,7 +9756,7 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
         dr.on=false;
       }else{
         // Some pointers remain - rebase drag origin to their new centroid
-        const c=snapshotCenter();
+        const c=pointers.values().next().value;
         if(c){dr.x=c.x;dr.y=c.y;}
         return; // don\'t fire click logic while still dragging
       }
@@ -9783,7 +9773,7 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
             while(obj&&!obj.userData.buildingId&&!obj.userData.isEmpty&&obj.parent)obj=obj.parent;
             if(obj&&obj.userData){
               if(obj.userData.buildingId&&onBuildingClick)onBuildingClick(obj.userData.buildingId,obj.userData.zoneId);
-              else if(obj.userData.isEmpty&&onZoneMarkerClick){const zi=obj.userData.zoneId;const zone=zonesRef.current&&zonesRef.current[zi];if(zone)onZoneMarkerClick(zone);}
+              else if(obj.userData.isEmpty&&onZoneClick){const zi=obj.userData.zoneId;const zone=zonesRef.current&&zonesRef.current[zi];if(zone)onZoneClick(zone);}
             }
           }
         }
@@ -12379,49 +12369,6 @@ function AScreen({onAuth}){
   const[name,setName]=useState("");
   const[err,setErr]=useState(""), [ok,setOk]=useState("");
   const[load,setLoad]=useState(false);
-  const[showRecovery,setShowRecovery]=useState(false);
-  // ── TEMP RECOVERY: list all accounts with their emails + save sizes ──
-  const recoveryData=(()=>{
-    if(!showRecovery)return null;
-    try{
-      const allUsers=loadUsers();
-      const out=[];
-      Object.values(allUsers).forEach(u=>{
-        if(u.isBot)return;
-        const saveKey="gx_state_"+u.id;
-        const saveStr=localStorage.getItem(saveKey)||"";
-        const sizeKB=(saveStr.length/1024).toFixed(1);
-        out.push({email:u.email,name:u.name||"(sans nom)",id:u.id,sizeKB,linkedToUser:true});
-      });
-      // ALSO: scan ALL localStorage keys to find orphan saves not linked to any user
-      const orphans=[];
-      for(let i=0;i<localStorage.length;i++){
-        const k=localStorage.key(i);
-        if(k&&k.startsWith("gx_state_")){
-          const userId=k.replace("gx_state_","");
-          const linked=out.some(o=>o.id===userId);
-          if(!linked){
-            const saveStr=localStorage.getItem(k)||"";
-            orphans.push({key:k,id:userId,sizeKB:(saveStr.length/1024).toFixed(1),linkedToUser:false});
-          }
-        }
-      }
-      // Combine + sort by size
-      const all=out.concat(orphans);
-      all.sort((a,b)=>parseFloat(b.sizeKB)-parseFloat(a.sizeKB));
-      // Also collect ALL keys for full diagnostic
-      const allKeys=[];
-      for(let i=0;i<localStorage.length;i++){
-        const k=localStorage.key(i);
-        if(k){
-          const v=localStorage.getItem(k)||"";
-          allKeys.push({key:k,sizeKB:(v.length/1024).toFixed(1)});
-        }
-      }
-      allKeys.sort((a,b)=>parseFloat(b.sizeKB)-parseFloat(a.sizeKB));
-      return {accounts:all,allKeys:allKeys};
-    }catch(e){return {accounts:[{email:"erreur: "+e.message,name:"",id:"",sizeKB:"0"}],allKeys:[]};}
-  })();
   const go=async()=>{
     setErr("");setOk("");setLoad(true);
     try{
@@ -12438,11 +12385,6 @@ function AScreen({onAuth}){
       }
     }catch(e){setErr("Erreur: "+e.message);}
     setLoad(false);
-  };
-  const reset=()=>{
-    if(!window.confirm("Effacer toutes les données ?"))return;
-    Object.keys(localStorage).filter(k=>k.startsWith("gx_")).forEach(k=>localStorage.removeItem(k));
-    setOk("Données effacées.");
   };
   const INP={width:"100%",padding:"9px 12px",background:"#060f1c",border:"1px solid #0d2035",borderRadius:8,color:"#9abcd8",fontSize:16,fontFamily:"monospace",outline:"none"};
   const LBL={fontSize:9,color:"#1e3050",marginBottom:3,letterSpacing:1,display:"block"};
@@ -12483,36 +12425,6 @@ function AScreen({onAuth}){
           <button onClick={()=>{AudioEngine.safeClick();go();}} disabled={load} style={{width:"100%",padding:"10px 0",borderRadius:8,border:"none",cursor:"pointer",background:load?"#0a1828":"linear-gradient(135deg,#1a4070,#0d2860)",color:load?"#1e3050":"#77aadd",fontSize:11,letterSpacing:2,fontFamily:"monospace",marginBottom:8}}>
             {load?"⟳ EN COURS...":mode==="login"?"SE CONNECTER":"REJOINDRE LA GALAXIE"}
           </button>
-          <button onClick={()=>setShowRecovery(!showRecovery)} style={{width:"100%",padding:"7px 0",borderRadius:7,border:"1px solid #2a3a1a",background:"rgba(40,80,30,0.2)",color:"#88dd88",fontSize:10,cursor:"pointer",fontFamily:"monospace",marginBottom:8,letterSpacing:1.5,fontWeight:"bold"}}>{showRecovery?"× FERMER":"\u{1F50D} RÉCUPÉRER MON COMPTE"}</button>
-          {showRecovery&&recoveryData&&<div style={{marginBottom:10,padding:10,background:"rgba(20,40,30,0.6)",border:"1px solid #2a4a2a",borderRadius:7,maxHeight:340,overflow:"auto",WebkitOverflowScrolling:"touch"}}>
-            <div style={{fontSize:9,color:"#88dd88",fontFamily:"monospace",marginBottom:6,letterSpacing:1.2,fontWeight:"bold"}}>{"\u{1F4BE} COMPTES + SAVES ("+recoveryData.accounts.length+")"}</div>
-            {recoveryData.accounts.length===0?<div style={{fontSize:10,color:"#aaccaa",fontFamily:"monospace"}}>Aucun compte trouvé.</div>:recoveryData.accounts.map((u,i)=>(
-              <div key={i} style={{padding:"8px 10px",marginBottom:6,background:u.linkedToUser?"rgba(10,20,15,0.7)":"rgba(40,30,10,0.7)",border:"1px solid "+(u.linkedToUser?"#1a2a1a":"#4a3a1a"),borderRadius:5,fontFamily:"monospace",cursor:u.linkedToUser?"pointer":"default"}} onClick={u.linkedToUser?()=>{setEmail(u.email);setShowRecovery(false);}:null}>
-                {u.linkedToUser?(
-                  <div>
-                    <div style={{fontSize:11,color:"#bbeebb",fontWeight:"bold",marginBottom:2}}>{u.email||"(sans email)"}</div>
-                    <div style={{fontSize:9,color:"#88aa88"}}>Nom: {u.name} · Save: <span style={{color:parseFloat(u.sizeKB)>100?"#ffdd66":"#88aa88",fontWeight:parseFloat(u.sizeKB)>100?"bold":"normal"}}>{u.sizeKB} KB</span></div>
-                    <div style={{fontSize:8,color:"#557755",marginTop:2}}>{"\u{1F446} Tap pour remplir l\u2019email"}</div>
-                  </div>
-                ):(
-                  <div>
-                    <div style={{fontSize:10,color:"#ffcc66",fontWeight:"bold",marginBottom:2}}>{"\u26A0\uFE0F SAVE ORPHELINE"}</div>
-                    <div style={{fontSize:9,color:"#ddaa66"}}>Clé: {u.key}</div>
-                    <div style={{fontSize:9,color:"#ddaa66"}}>ID: {u.id}</div>
-                    <div style={{fontSize:9,color:"#ddaa66"}}>Taille: <span style={{color:parseFloat(u.sizeKB)>100?"#ffdd66":"#ddaa66",fontWeight:parseFloat(u.sizeKB)>100?"bold":"normal"}}>{u.sizeKB} KB</span></div>
-                    <div style={{fontSize:8,color:"#aa8855",marginTop:2,fontStyle:"italic"}}>{"Save sans utilisateur associé"}</div>
-                  </div>
-                )}
-              </div>
-            ))}
-            <div style={{fontSize:9,color:"#88dd88",fontFamily:"monospace",margin:"12px 0 6px",letterSpacing:1.2,fontWeight:"bold",borderTop:"1px solid #2a4a2a",paddingTop:8}}>{"\u{1F50D} TOUTES LES CLÉS LOCALSTORAGE ("+recoveryData.allKeys.length+")"}</div>
-            {recoveryData.allKeys.map((k,i)=>(
-              <div key={"k"+i} style={{padding:"4px 8px",marginBottom:3,background:"rgba(15,25,30,0.6)",borderLeft:"2px solid "+(parseFloat(k.sizeKB)>100?"#ffaa44":"#446677"),fontSize:9,color:"#88bbcc",fontFamily:"monospace"}}>
-                <span style={{color:parseFloat(k.sizeKB)>100?"#ffdd66":"#88bbcc",fontWeight:parseFloat(k.sizeKB)>100?"bold":"normal"}}>{k.sizeKB} KB</span> — {k.key}
-              </div>
-            ))}
-          </div>}
-          <button onClick={reset} style={{width:"100%",padding:"5px 0",borderRadius:7,border:"1px solid #1a0a0a",background:"transparent",color:"#3a1515",fontSize:8,cursor:"pointer",fontFamily:"monospace"}}>{"⚠ Réinitialiser les données"}</button>
         </div>
       </div>
     </div>
@@ -13303,7 +13215,20 @@ function Dash({user,onOut}){
   // null = natal planet (default); otherwise = global planet index of a colony.
   const[activePlanetIdx,setActivePlanetIdx]=useState(null);
   const[showEmpire,setShowEmpire]=useState(false);
-  const[threeOk,setThreeOk]=useState(!!window.THREE);
+  const threeOk=true;
+  const [renderer,setRenderer]=useState(null);
+  const colonyKey=JSON.stringify(myState?.empire||[]);
+  const colonyIndices=useMemo(()=>JSON.parse(colonyKey),[colonyKey]);
+  useLayoutEffect(()=>{
+    let engine;
+    try{
+      engine=new THREE.WebGLRenderer({antialias:true,alpha:false});
+      engine.setPixelRatio(Math.min(window.devicePixelRatio,2));
+      engine.setClearColor(0x000005,1);
+      setRenderer(engine);
+    }catch{setRenderer(false);}
+    return ()=>{if(engine){engine.dispose();engine.forceContextLoss();}};
+  },[]);
   const[selResource,setSelResource]=useState(null);
   const[showMissions,setShowMissions]=useState(false);
   const[showProfile,setShowProfile]=useState(false);
@@ -13317,10 +13242,6 @@ function Dash({user,onOut}){
   const mine=planets[activeIdx];
   // Natal planet (always kept as reference for empire metadata)
   const natal=planets[idx];
-  useEffect(()=>{
-    if(window.THREE){setThreeOk(true);return;}
-    const s=document.createElement("script");s.src=["https","//cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"].join(":");s.onload=()=>setThreeOk(true);document.head.appendChild(s);
-  },[]);
   useEffect(()=>{
     // Load the natal state on first mount
     const s=loadGS(user.id);
@@ -13498,7 +13419,7 @@ function Dash({user,onOut}){
         // Reload to refresh displayed state if losses were applied
         if(!combatData.testMode){setTimeout(function(){window.location.reload();},100);}
       }}/>}
-      {explorationMode&&threeOk&&<ExplorationMode planets={planets} playerIdx={idx} gSeed={gSeed} anomalies={myState&&myState.anomalies?myState.anomalies:[]} myState={myState} onLaunchAnomalyFleet={(fleet)=>{
+      {explorationMode&&renderer&&<ExplorationMode renderer={renderer} startIndex={idx} planets={planets} playerIdx={idx} gSeed={gSeed} anomalies={myState&&myState.anomalies?myState.anomalies:[]} myState={myState} onLaunchAnomalyFleet={(fleet)=>{
         // Add the anomaly fleet to state and save
         const cur=loadGS(user.id);
         if(!cur)return false;
@@ -13622,17 +13543,15 @@ function Dash({user,onOut}){
         </div>
       </div>}
       <div style={{flex:1,overflow:"hidden",display:"flex",flexDirection:"column"}}>
-        {tab==="galaxy"&&(
-          <div style={galaxyFS?{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:200,background:"#000005"}:{flex:1,overflow:"hidden",position:"relative"}}>
-            {threeOk?<GalaxyMap3D planets={planets} playerIdx={idx} myColonyIndices={(loadGS(user.id)||{}).empire||[]} onSelect={pick} gSeed={gSeed}/>
-              :<div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100%",color:"#1e3050",fontSize:11,fontFamily:"monospace"}}>Chargement...</div>
+          <div hidden={tab!=="galaxy"} style={galaxyFS?{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:200,background:"#000005"}:{flex:1,overflow:"hidden",position:"relative"}}>
+            {renderer?<GalaxyMap3D renderer={renderer} active={tab==="galaxy"&&!explorationMode&&!viewer&&!combatData} planets={planets} playerIdx={idx} myColonyIndices={colonyIndices} onSelect={pick} gSeed={gSeed}/>
+              :<div role="status">{renderer===false?"WebGL indisponible. Relance Galaxia pour réessayer.":"Chargement de la galaxie…"}</div>
             }
             <button onClick={()=>setGalaxyFS(f=>!f)} style={{position:"absolute",top:10,right:"calc(10px + "+safeR+")",padding:"5px 9px",background:"rgba(8,14,24,0.85)",border:"1px solid #1a3050",borderRadius:6,color:"#9abcd8",fontSize:11,cursor:"pointer",zIndex:10,backdropFilter:"blur(4px)"}}>{galaxyFS?"✕":"⛶"}</button>
-            <button onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();setExplorationMode(true);}} style={{position:"absolute",bottom:12,left:"calc(110px + env(safe-area-inset-left,0px))",padding:"5px 11px",background:"linear-gradient(135deg,rgba(40,80,140,0.85),rgba(20,40,80,0.85))",border:"1px solid #4488cc",borderRadius:6,color:"#c8e0ff",fontSize:10,cursor:"pointer",zIndex:10,backdropFilter:"blur(4px)",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1}}>{"🚀 EXPLORER"}</button>
+            <button disabled={!renderer} onClick={()=>{AudioEngine.safeClick&&AudioEngine.safeClick();setExplorationMode(true);}} style={{position:"absolute",bottom:12,left:"calc(110px + env(safe-area-inset-left,0px))",padding:"5px 11px",background:"linear-gradient(135deg,rgba(40,80,140,0.85),rgba(20,40,80,0.85))",border:"1px solid #4488cc",borderRadius:6,color:"#c8e0ff",fontSize:10,cursor:"pointer",zIndex:10,backdropFilter:"blur(4px)",fontFamily:"monospace",fontWeight:"bold",letterSpacing:1}}>{"🚀 EXPLORER"}</button>
 
             <div style={{position:"absolute",bottom:6,left:0,right:0,textAlign:"center",fontSize:8,color:"#1a2a3a",pointerEvents:"none"}}>GLISSER · 2 DOIGTS POUR DÉPLACER · CLIQUER</div>
           </div>
-        )}
         {tab==="players"&&(
           <PlayersPanel user={user} planets={planets} lp={lp} idx={idx} myState={myState} activePlanetIdx={activePlanetIdx} onPick={pick} gSeed={gSeed}/>
         )}
@@ -13688,7 +13607,6 @@ function Dash({user,onOut}){
 function AudioControls({onLogout}){
   const[muted,setMuted]=useState(false);
   const[showPanel,setShowPanel]=useState(false);
-  const[showDebug,setShowDebug]=useState(false);
   const[musicVol,setMusicVol]=useState(0.35);
   const[sfxVol,setSfxVol]=useState(0.6);
   const[started,setStarted]=useState(false);
@@ -13732,52 +13650,8 @@ function AudioControls({onLogout}){
 
   const _rs4={position:"fixed",bottom:16,right:"calc(16px + env(safe-area-inset-right,0px))",zIndex:9000,display:"flex",flexDirection:"column-reverse",alignItems:"flex-end",gap:8,pointerEvents:"all"};
   
-  // Cheat handler — extracted as named function to avoid JSX inline issues
-  const doCheat=()=>{
-    if(!window.confirm("MODE CHEAT ?\n\u2022 999K ressources\n\u2022 Tous batiments+vaisseaux+defenses au max"))return;
-    try{
-      const session=JSON.parse(localStorage.getItem("gx_session"));
-      if(!session||!session.id){alert("Session introuvable.");return;}
-      const key="gx_state_"+session.id;
-      const s=JSON.parse(localStorage.getItem(key));
-      if(!s){alert("Save introuvable.");return;}
-      s.resources=s.resources||{};s.resources.metal=999000;s.resources.crystal=999000;s.resources.deuterium=999000;s.resources.energy=10000;
-      s.buildings=s.buildings||{};
-      s.buildings.qg=Math.max(s.buildings.qg||1,8);
-      s.buildings.metal=Math.max(s.buildings.metal||0,12);
-      s.buildings.crystal=Math.max(s.buildings.crystal||0,12);
-      s.buildings.deut=Math.max(s.buildings.deut||0,10);
-      s.buildings.solaire=Math.max(s.buildings.solaire||0,10);
-      s.buildings.fusion=Math.max(s.buildings.fusion||0,8);
-      s.buildings.depot=Math.max(s.buildings.depot||0,10);
-      s.buildings.hangar=Math.max(s.buildings.hangar||0,8);
-      s.buildings.radar=Math.max(s.buildings.radar||0,5);
-      s.buildings.lab=Math.max(s.buildings.lab||0,5);
-      s.orbitalBuildings=s.orbitalBuildings||{};
-      s.orbitalBuildings.chantier_combat=Math.max(s.orbitalBuildings.chantier_combat||0,5);
-      s.ships=s.ships||{};
-      s.ships.chasseur=Math.max(s.ships.chasseur||0,80);
-      s.ships.cargo=Math.max(s.ships.cargo||0,30);
-      s.ships.croiseur=Math.max(s.ships.croiseur||0,20);
-      s.ships.bombardier=Math.max(s.ships.bombardier||0,10);
-      s.ships.cuirasse=Math.max(s.ships.cuirasse||0,5);
-      s.ships.colonisateur=Math.max(s.ships.colonisateur||0,3);
-      s.defenses=s.defenses||{};
-      s.defenses.def_tourelle=Math.max(s.defenses.def_tourelle||0,20);
-      s.defenses.def_bouclier=Math.max(s.defenses.def_bouclier||0,5);
-      s.defenses.def_missiles=Math.max(s.defenses.def_missiles||0,10);
-      s.defenses.def_forteresse=Math.max(s.defenses.def_forteresse||0,2);
-      s.missionFlags=s.missionFlags||{};
-      if(!s.missionFlags.chosenBranch)s.missionFlags.chosenBranch="mil";
-      s.lastTick=Date.now();
-      localStorage.setItem(key,JSON.stringify(s));
-      alert("MODE CHEAT ACTIVE !");
-      setTimeout(function(){window.location.reload();},500);
-    }catch(e){alert("Erreur : "+e.message);}
-  };
   
   return(<div style={_rs4}>
-      <button onClick={doCheat} style={{padding:"7px 12px",borderRadius:6,border:"2px solid #ffd700",background:"#b8860b",color:"#fff",fontSize:11,fontFamily:"monospace",fontWeight:"bold",letterSpacing:1,cursor:"pointer",boxShadow:"0 0 12px rgba(255,215,0,0.5)"}}>{"\u{1F4B0} CHEAT"}</button>
       {showPanel&&(<div onClick={(e)=>{if(e.target===e.currentTarget)setShowPanel(false);}} style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:8999,background:"rgba(0,0,0,0.3)"}}/>)}
       {showPanel&&(
         <div style={{background:"rgba(4,10,24,.98)",border:"1px solid #1a3a60",borderRadius:14,padding:"14px 16px",width:220,boxShadow:"0 0 30px rgba(0,10,50,.9)",maxHeight:"80vh",overflow:"auto",WebkitOverflowScrolling:"touch"}}>
@@ -13803,167 +13677,6 @@ function AudioControls({onLogout}){
           <button onClick={toggleMute} style={{width:"100%",padding:"8px 0",borderRadius:6,border:"1px solid "+(muted?"#662222":"#1a3a60"),background:muted?"rgba(60,15,15,.6)":"rgba(20,40,80,.5)",color:muted?"#ff7070":"#9abcd8",fontSize:10,fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold",cursor:"pointer"}}>
             {muted?"🔇 RÉACTIVER LE SON":"🔊 COUPER LE SON"}
           </button>
-          <div style={{marginTop:14,paddingTop:12,borderTop:"1px dashed rgba(80,80,160,0.3)"}}>
-            <button onClick={function(){
-              if(!confirm("Reset complet de tes vaisseaux a 0 (cargo/chasseur/croiseur). Tes ressources et batiments sont preserves. Le hub devrait se debloquer. Continuer ?"))return;
-              try{
-                var keys=[];
-                for(var ki=0;ki<localStorage.length;ki++){var kk=localStorage.key(ki);if(kk&&kk.indexOf("gx_state_")===0)keys.push(kk);}
-                var fixedTotal=0;
-                for(var ix=0;ix<keys.length;ix++){
-                  var key=keys[ix];
-                  try{
-                    var s=JSON.parse(localStorage.getItem(key));
-                    if(!s||typeof s!=="object")continue;
-                    // Fix continents : limit cells to ~200 max (small continent baseline)
-                    if(s.continents&&Array.isArray(s.continents)){
-                      for(var ci=0;ci<s.continents.length;ci++){
-                        var cont=s.continents[ci];
-                        if(cont&&cont.cells&&Array.isArray(cont.cells)&&cont.cells.length>500){
-                          // Sample down: keep cells uniformly distributed
-                          var step=Math.ceil(cont.cells.length/200);
-                          var sampled=[];
-                          for(var ck=0;ck<cont.cells.length;ck+=step)sampled.push(cont.cells[ck]);
-                          cont.cells=sampled;
-                          // Remove _cluster property if present
-                          for(var ck2=0;ck2<cont.cells.length;ck2++){
-                            if(cont.cells[ck2]&&cont.cells[ck2]._cluster!==undefined){delete cont.cells[ck2]._cluster;}
-                          }
-                          fixedTotal++;
-                        }
-                      }
-                    }
-                    // Standard cleanup
-                    if(s.queue&&(typeof s.queue!=="object"||typeof s.queue.finishAt!=="number"))s.queue=null;
-                    if(s.researchQueue&&(typeof s.researchQueue!=="object"||typeof s.researchQueue.finishAt!=="number"))s.researchQueue=null;
-                    // AGGRESSIVE: Reset all ships to 0 to debug the hub crash
-                    s.ships={chasseur:0,cargo:0,croiseur:0};
-                    // Also wipe the hangar queue if any
-                    if(s.shipQueue)s.shipQueue=null;
-                    if(s.shipsBuildQueue)s.shipsBuildQueue=null;
-                    if(s.buildShipQueue)s.buildShipQueue=null;
-                    // Delete any potential corrupted ship-related fields
-                    delete s.shipBuilding;
-                    delete s.buildingShip;
-                    if(s.fleets&&Array.isArray(s.fleets)){
-                      s.fleets=s.fleets.filter(function(f){return f&&typeof f==="object"&&f.id&&typeof f.arriveAt==="number"&&typeof f.departAt==="number"&&!isNaN(f.arriveAt);});
-                    } else { s.fleets=[]; }
-                    if(s.anomalies&&Array.isArray(s.anomalies)){
-                      s.anomalies=s.anomalies.filter(function(a){return a&&a.id&&a.pos;});
-                    } else { s.anomalies=[]; }
-                    s.anomalyNotifs=[];
-                    s.activeBoosts=[];
-                    s.lastTick=Date.now();
-                    localStorage.setItem(key,JSON.stringify(s));
-                  }catch(ee){}
-                }
-                alert("Reparation appliquee ! "+fixedTotal+" continent(s) reduit(s). L\u2019app va recharger.");
-                setTimeout(function(){window.location.reload();},500);
-              }catch(e){alert("Erreur reparation : "+e.message);}
-            }} style={{width:"100%",padding:"8px 0",borderRadius:6,border:"1px solid rgba(120,80,180,0.5)",background:"rgba(40,25,80,0.5)",color:"#aa88dd",fontSize:10,fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold",cursor:"pointer"}}>
-              {"\u{1F527} RESET VAISSEAUX (debug hub)"}
-            </button>
-          </div>
-          {/* ── DEBUG TOGGLE: collapsed by default to keep panel compact ── */}
-          <button onClick={()=>setShowDebug(!showDebug)} style={{width:"100%",padding:"6px 0",borderRadius:6,border:"1px solid rgba(200,160,60,0.4)",background:"rgba(60,40,10,0.3)",color:"#ddbb55",fontSize:10,fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold",cursor:"pointer",marginTop:10,marginBottom:showDebug?6:0}}>{showDebug?"\u25BC OUTILS DEBUG":"\u25B6 OUTILS DEBUG"}</button>
-          {showDebug&&(<div style={{padding:8,background:"rgba(60,40,10,0.3)",border:"1px solid rgba(200,160,60,0.4)",borderRadius:6}}>
-            <div style={{fontSize:9,color:"#ddbb55",fontFamily:"monospace",letterSpacing:1.5,marginBottom:6,fontWeight:"bold",textAlign:"center"}}>{"\u{1F527} OUTILS DEBUG"}</div>
-            <button onClick={function(){
-              if(!window.confirm("Activer le MODE CHEAT ? Tu vas recevoir : 999K de chaque ressource, +50 vaisseaux de chaque type, tous les batiments au niv 5+, toutes les defenses au max."))return;
-              try{
-                var session=JSON.parse(localStorage.getItem("gx_session"));
-                if(!session||!session.id){alert("Session introuvable.");return;}
-                var key="gx_state_"+session.id;
-                var s=JSON.parse(localStorage.getItem(key));
-                if(!s){alert("Save introuvable.");return;}
-                // RESOURCES — fill them up
-                s.resources=s.resources||{};
-                s.resources.metal=999000;
-                s.resources.crystal=999000;
-                s.resources.deuterium=999000;
-                s.resources.energy=10000;
-                // BUILDINGS — set to high levels
-                s.buildings=s.buildings||{};
-                s.buildings.qg=Math.max(s.buildings.qg||1,8);
-                s.buildings.metal=Math.max(s.buildings.metal||0,12);
-                s.buildings.crystal=Math.max(s.buildings.crystal||0,12);
-                s.buildings.deut=Math.max(s.buildings.deut||0,10);
-                s.buildings.solaire=Math.max(s.buildings.solaire||0,10);
-                s.buildings.fusion=Math.max(s.buildings.fusion||0,8);
-                s.buildings.depot=Math.max(s.buildings.depot||0,10);
-                s.buildings.hangar=Math.max(s.buildings.hangar||0,8);
-                s.buildings.radar=Math.max(s.buildings.radar||0,5);
-                s.buildings.lab=Math.max(s.buildings.lab||0,5);
-                // ORBITAL BUILDINGS
-                s.orbitalBuildings=s.orbitalBuildings||{};
-                s.orbitalBuildings.chantier_combat=Math.max(s.orbitalBuildings.chantier_combat||0,5);
-                // SHIPS — give a fleet
-                s.ships=s.ships||{};
-                s.ships.chasseur=Math.max(s.ships.chasseur||0,80);
-                s.ships.cargo=Math.max(s.ships.cargo||0,30);
-                s.ships.croiseur=Math.max(s.ships.croiseur||0,20);
-                s.ships.bombardier=Math.max(s.ships.bombardier||0,10);
-                s.ships.cuirasse=Math.max(s.ships.cuirasse||0,5);
-                s.ships.colonisateur=Math.max(s.ships.colonisateur||0,3);
-                // DEFENSES — max them
-                s.defenses=s.defenses||{};
-                s.defenses.def_tourelle=Math.max(s.defenses.def_tourelle||0,20);
-                s.defenses.def_bouclier=Math.max(s.defenses.def_bouclier||0,5);
-                s.defenses.def_missiles=Math.max(s.defenses.def_missiles||0,10);
-                s.defenses.def_forteresse=Math.max(s.defenses.def_forteresse||0,2);
-                // MISSIONS — unlock branch if not chosen yet (give Mil for combat tests)
-                s.missionFlags=s.missionFlags||{};
-                if(!s.missionFlags.chosenBranch)s.missionFlags.chosenBranch="mil";
-                s.lastTick=Date.now();
-                localStorage.setItem(key,JSON.stringify(s));
-                alert("\u{1F389} MODE CHEAT ACTIF !\nL\u2019app va recharger.");
-                setTimeout(function(){window.location.reload();},500);
-              }catch(e){alert("Erreur cheat : "+e.message);}
-            }} style={{width:"100%",padding:"10px 0",borderRadius:6,border:"1px solid rgba(220,180,80,0.6)",background:"linear-gradient(180deg,rgba(180,140,40,0.5),rgba(120,90,20,0.5))",color:"#ffe88a",fontSize:11,fontFamily:"monospace",letterSpacing:1.5,fontWeight:"bold",cursor:"pointer",marginBottom:6}}>
-              {"\u{1F4B0} MODE CHEAT (full starter)"}
-            </button>
-            <button onClick={function(){
-              if(!window.confirm("Te donner +500K metal, cristal, deut ?"))return;
-              try{
-                var session=JSON.parse(localStorage.getItem("gx_session"));
-                if(!session||!session.id){alert("Session introuvable.");return;}
-                var key="gx_state_"+session.id;
-                var s=JSON.parse(localStorage.getItem(key));
-                if(!s){alert("Save introuvable.");return;}
-                s.resources=s.resources||{};
-                s.resources.metal=(s.resources.metal||0)+500000;
-                s.resources.crystal=(s.resources.crystal||0)+500000;
-                s.resources.deuterium=(s.resources.deuterium||0)+500000;
-                s.lastTick=Date.now();
-                localStorage.setItem(key,JSON.stringify(s));
-                alert("+500K resources !");
-                setTimeout(function(){window.location.reload();},500);
-              }catch(e){alert("Erreur : "+e.message);}
-            }} style={{width:"100%",padding:"7px 0",borderRadius:6,border:"1px solid rgba(180,160,60,0.5)",background:"rgba(80,60,20,0.4)",color:"#ddcc88",fontSize:10,fontFamily:"monospace",letterSpacing:1.2,fontWeight:"bold",cursor:"pointer",marginBottom:6}}>
-              {"\u{1F4B5} +500K RESSOURCES"}
-            </button>
-            <button onClick={function(){
-              if(!window.confirm("Te donner +50 vaisseaux militaires (chasseurs/croiseurs/bombardiers) ?"))return;
-              try{
-                var session=JSON.parse(localStorage.getItem("gx_session"));
-                if(!session||!session.id){alert("Session introuvable.");return;}
-                var key="gx_state_"+session.id;
-                var s=JSON.parse(localStorage.getItem(key));
-                if(!s){alert("Save introuvable.");return;}
-                s.ships=s.ships||{};
-                s.ships.chasseur=(s.ships.chasseur||0)+50;
-                s.ships.croiseur=(s.ships.croiseur||0)+15;
-                s.ships.bombardier=(s.ships.bombardier||0)+8;
-                s.ships.cuirasse=(s.ships.cuirasse||0)+3;
-                s.lastTick=Date.now();
-                localStorage.setItem(key,JSON.stringify(s));
-                alert("Vaisseaux ajoutes !");
-                setTimeout(function(){window.location.reload();},500);
-              }catch(e){alert("Erreur : "+e.message);}
-            }} style={{width:"100%",padding:"7px 0",borderRadius:6,border:"1px solid rgba(80,160,200,0.5)",background:"rgba(20,40,80,0.4)",color:"#88ccdd",fontSize:10,fontFamily:"monospace",letterSpacing:1.2,fontWeight:"bold",cursor:"pointer"}}>
-              {"\u{1F6F8} +50 VAISSEAUX MILITAIRES"}
-            </button>
-          </div>)}
           
           {onLogout&&(
             <div style={{marginTop:14,paddingTop:12,borderTop:"1px dashed rgba(80,40,40,0.3)"}}>
