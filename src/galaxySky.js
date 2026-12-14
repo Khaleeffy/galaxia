@@ -41,7 +41,7 @@ function noiseMap(T) {
   return map;
 }
 
-export function galaxySky(T,scene,planets,seed,scale=1) {
+export function galaxySky(T,scene,planets,seed,scale=1,skyRadius) {
   const noise=noiseMap(T);
   const material=new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,depthTest:false,
@@ -75,7 +75,7 @@ export function galaxySky(T,scene,planets,seed,scale=1) {
         gl_FragColor=vec4(vec3(.008,.021,.054)+light*fade,1.);
       }`
   });
-  const sky=new T.Mesh(new T.SphereGeometry(scale===1?260:2700,64,32),material);
+  const sky=new T.Mesh(new T.SphereGeometry(skyRadius || (scale===1?260:2700),64,32),material);
   sky.renderOrder=-1000;
   scene.add(sky);
 

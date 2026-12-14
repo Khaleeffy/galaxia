@@ -5,7 +5,7 @@ const far = new T.SphereGeometry(1,20,14);
 const close = new T.SphereGeometry(1,96,64);
 far.userData.sharedSphere=close.userData.sharedSphere=true;
 const clock = {value:0};
-const biomes = {
+export const biomes = {
   Tellurique:[0x344c32,0xc3ac77,0x56b5ff,0],
   Forestière:[0x163f31,0x92a66b,0x79d2ed,0],
   Océanique:[0x286650,0xd3c899,0x5badff,0],

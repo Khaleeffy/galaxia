@@ -1,3 +1,4 @@
+import {hubGlobe,hubView,arrangeLabels} from "./hubGlobe";
 import { orbitalLife, beltRadius } from "./orbitalLife";
 import { borealIndices, atmosphere, galaxySky, markHome, solarGlow } from "./galaxySky";
 import { planetMesh, updateDetail } from "./planetSurface";
@@ -438,9 +439,9 @@ function getContColors(t){
 // Sample the planet's elevation grid, classify land/water, then flood-fill
 // to find connected landmasses. Returns sorted by size (largest first).
 // Uses the SAME noise pipeline as genSurfaceTexture so results match the visual.
-function detectLandmasses(planet){
-  const GW=192,GH=96; // 192x96 grid for detection (smoother continent edges)
-  if(!planet||!planet.seed||planet.type==="Gazeuse")return null;
+// One elevation field for the playable landmasses and the hub shader.
+function continentField(planet){
+  const GW=192,GH=96;
   const n=noise2d(planet.seed),n2=noise2d(planet.seed+11111);
   const wl=planet.water/100;
   // Build elevation grid
@@ -470,7 +471,11 @@ function detectLandmasses(planet){
   else targetLandPct=Math.max(0.25,1-wl);
   const idx=Math.floor((1-targetLandPct)*samples.length);
   const seaLevel=samples[Math.max(0,Math.min(samples.length-1,idx))];
-  // Classify cells as land
+  return {grid,seaLevel,GW,GH};
+}
+function detectLandmasses(planet){
+  if(!planet||!planet.seed||planet.type==="Gazeuse")return null;
+  const {grid,seaLevel,GW,GH}=continentField(planet);
   const isLand=new Uint8Array(GW*GH);
   for(let i=0;i<GW*GH;i++)isLand[i]=grid[i]>=seaLevel?1:0;
   // Morphological closing: dilate then erode to merge nearby islands into continents
@@ -2106,53 +2111,6 @@ function genMiniTexture(planet,szArg){
     const idx=(py*sz+px)*4;d[idx]=clamp(r);d[idx+1]=clamp(g);d[idx+2]=clamp(b);d[idx+3]=255;
   }}ctx.putImageData(img,0,0);return cv;
 }
-function genNebulaTexture(seed,sz=1024){
-  // Equirectangular projection: width = 2 * height so 1 pixel = 1 degree
-  // Use cylFbm (cyclical in longitude) to eliminate the seam.
-  const W=sz*2,H=sz;
-  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
-  const ctx=cv.getContext("2d"),img=ctx.createImageData(W,H),d=img.data;
-  const n1=noise2d(seed),n2=noise2d(seed+7777),n3=noise2d(seed+12345),n4=noise2d(seed+54321);
-  const themes=[
-    {r:[80,35,180],g:[25,15,120],b:[110,60,200],accent:[255,120,200]}, // purple/magenta
-    {r:[30,90,160],g:[15,45,130],b:[60,130,220],accent:[120,200,255]}, // blue/cyan
-    {r:[180,60,40],g:[40,20,15],b:[80,30,80],accent:[255,140,80]},     // crimson/orange
-    {r:[30,140,80],g:[15,70,50],b:[50,100,130],accent:[100,255,180]},  // emerald/teal
-    {r:[200,120,40],g:[80,40,20],b:[60,30,90],accent:[255,200,100]},   // amber/gold
-    {r:[140,40,120],g:[40,20,80],b:[120,60,180],accent:[255,160,255]}, // pink/violet
-  ];
-  const th=themes[seed%themes.length];
-  for(let py=0;py<H;py++){
-    // Latitude in [0, PI] where 0=north pole, PI=south pole
-    const phi=(py/H)*Math.PI;
-    // Softer polar attenuation (pow 0.5) — still prevents pinching but keeps nebula visible closer to poles
-    const polar=Math.pow(Math.sin(phi),0.5);
-    // latVal in [0, 2] — used as a second-axis perturbation in cylFbm
-    const latVal=py/H*2;
-    for(let px=0;px<W;px++){
-      // Longitude in [0, 2*PI] — cyclic
-      const theta=(px/W)*Math.PI*2;
-      // Layered noise, all cyclic in longitude
-      const n=cylFbm(n1,0.9,latVal,6,2.0,0.55,theta);
-      const n_=cylFbm(n2,1.5,latVal+n*.8,5,2.1,0.5,theta,3,3);
-      const density=Math.max(0,n_*.7+.45)*polar;
-      const filament=cylFbm(n3,1.5,latVal,4,2.0,0.5,theta,2,2)*.5+.5;
-      const hotspot=Math.pow(Math.max(0,cylFbm(n4,0.8,latVal,3,2.0,0.5,theta,5,5)),3)*1.8*polar;
-      const alpha=Math.pow(density,1.6)*filament*0.75+hotspot*0.55;
-      let r=th.r[0]+density*(th.r[1]-th.r[0])+filament*(th.r[2]-th.r[1]);
-      let g=th.g[0]+density*(th.g[1]-th.g[0])+filament*(th.g[2]-th.g[1]);
-      let b=th.b[0]+density*(th.b[1]-th.b[0])+filament*(th.b[2]-th.b[1]);
-      r+=hotspot*(th.accent[0]-r)*0.6;
-      g+=hotspot*(th.accent[1]-g)*0.6;
-      b+=hotspot*(th.accent[2]-b)*0.6;
-      const idx=(py*W+px)*4;
-      d[idx]=clamp(r,0,255);d[idx+1]=clamp(g,0,255);d[idx+2]=clamp(b,0,255);
-      d[idx+3]=Math.round(Math.min(1,alpha)*255);
-    }
-  }
-  ctx.putImageData(img,0,0);
-  return cv;
-}
 function getPlanetPalette(planet){
   const v=planet.colorVar,t=planet.type;
   if(t==="Tellurique"){const i=Math.floor(v*4)%4;const os=[[12,55,155],[15,80,120],[20,60,130],[8,45,100]];const ls=[[50,95,40],[80,100,30],[60,80,50],[40,90,60]];const l2s=[[90,135,55],[120,130,40],[80,120,70],[100,110,50]];return{o:os[i],l:ls[i],l2:l2s[i],m:[130+Math.round(v*30),110+Math.round(v*20),75],s:[230,238,245],beach:[210,190,140]};}
@@ -2182,286 +2140,6 @@ function getPlanetPalette(planet){
   }
   if(t==="Forestière"){const i=Math.floor(v*3)%3;const ls=[[15,55,18],[12,70,25],[40,55,12]];const l2s=[[65,140,50],[55,165,70],[130,150,40]];return{o:[15,62,128],l:ls[i],l2:l2s[i],m:[105,125,70],s:[215,230,200],si:[82,138,50],beach:[195,175,125]};}
   return{o:[40,80,120],l:[80,80,80],l2:[120,120,120],m:[160,160,160],s:[220,220,220]};
-}
-function genSurfaceTexture(planet,sz=1024){
-  const cv=document.createElement("canvas");cv.width=sz;cv.height=sz;
-  const ctx=cv.getContext("2d"),img=ctx.createImageData(sz,sz),d=img.data;
-  const n=noise2d(planet.seed),n2=noise2d(planet.seed+11111);
-  const p=getPlanetPalette(planet),wl=planet.water/100,isG=planet.type==="Gazeuse";
-  const isIce=planet.type==="Glaciale";
-  // PERCENTILE-BASED THRESHOLD: pre-sample elevation over a coarse grid
-  // then use the Nth percentile as water threshold -> guarantees exact % of land
-  // This eliminates seed-based "lucky/unlucky" variance
-  let seaLevel=wl;
-  if(!isG){
-    const samples=[];
-    const SS=48; // 48x48 pre-sample grid (quick)
-    for(let sy=0;sy<SS;sy++){
-      for(let sx=0;sx<SS;sx++){
-        const ts=(sx/SS)*Math.PI*2;
-        const lats=sy/SS*2;
-        const e1=cylFbm(n,.9,lats,7,2.0,0.52,ts);
-        const e2=cylFbm(n2,1.5,lats,5,2.0,0.5,ts,3,3);
-        const e3=cylFbm(n,2.2,lats,5,2.3,0.55,ts,17,17);
-        let c=e1*.6+e2*.4;
-        c=0.5+c*1.2;
-        c=Math.max(0,Math.min(1,c));
-        if(wl>0.5){c=c+Math.max(0,e3-.05)*.6;}
-        samples.push(c);
-      }
-    }
-    samples.sort((a,b)=>a-b);
-    // Target land percentage based on planet type:
-    // - Océanique: min 15% land (max water 85%)
-    // - Glaciale: min 20% land (max water 80%)
-    // - Volcanique: min 80% land (ensures strong variety of terrain)
-    // - Désertique/Forestière/Tellurique: use wl as-is (but clamp)
-    let targetLandPct;
-    if(planet.type==="Océanique") targetLandPct=Math.max(0.15,Math.min(0.35,1-wl));
-    else if(planet.type==="Glaciale") targetLandPct=Math.max(0.20,Math.min(0.45,1-wl));
-    else if(planet.type==="Volcanique") targetLandPct=Math.max(0.80,1-wl);
-    else targetLandPct=Math.max(0.25,1-wl);
-    // Use the percentile as the threshold -> guarantees exactly targetLandPct land
-    const idx=Math.floor((1-targetLandPct)*samples.length);
-    seaLevel=samples[Math.max(0,Math.min(samples.length-1,idx))];
-  }
-  for(let py=0;py<sz;py++){for(let px=0;px<sz;px++){
-    // theta is longitude in radians (cyclic) for seamless wrapping
-    const theta=(px/sz)*Math.PI*2;
-    const lat=py/sz*2;
-    const lon=px/sz*4;
-    let r,g,b;
-    if(isG){
-      // Gas giants: banded + more pronounced detail noise for textured look
-      const tb=cylFbm(n,.7,lat,6,2.0,0.5,theta)*.32,bnd=Math.sin((py/sz+tb)*Math.PI*12),t=(bnd+1)/2;
-      const det=cylFbm(n2,2,lat,5,2.0,0.5,theta,3,3),det2=cylFbm(n,6,lat,4,2.0,0.5,theta,7,7);
-      const mx=t*.55+det*.45,c1=mix(p.b1,p.b2,mx);
-      // Stronger variation for banded texture
-      const varAmp=(det-.5)*50+(det2-.5)*30;
-      r=clamp(c1[0]+varAmp);g=clamp(c1[1]+varAmp*.8);b=clamp(c1[2]+varAmp*.6);
-      if(bnd<-.4){r=Math.round(r*.7+p.b3[0]*.3);g=Math.round(g*.7+p.b3[1]*.3);b=Math.round(b*.7+p.b3[2]*.3);}
-    }else{
-      // Continental landmass generation with multi-octave noise (like real planet terrain)
-      const el=cylFbm(n,.9,lat,7,2.0,0.52,theta),el2=cylFbm(n2,1.5,lat,5,2.0,0.5,theta,3,3);
-      // Archipelago noise layer - stronger for ocean-heavy planets
-      const el3=cylFbm(n,2.2,lat,5,2.3,0.55,theta,17,17);
-      // Base combined elevation; the noise is roughly gaussian-distributed
-      let combined=el*.6+el2*.4;
-      // Remap to [0,1] via sigmoid-like curve - spreads the distribution more uniformly
-      // Raw combined ~ N(0, 0.22); we want nearly-uniform distribution on [0,1]
-      // This transform makes wl directly correspond to "% water" meaningfully
-      combined=0.5+combined*1.2;
-      combined=Math.max(0,Math.min(1,combined));
-      // For ocean-heavy planets, add strong archipelago hotspots so islands emerge
-      if(wl>0.5){
-        // Strong boost where archipelago noise is high -> defined islands
-        const archBoost=Math.max(0,el3-.05)*.6;
-        combined=combined+archBoost;
-      }
-      // Use the precomputed percentile-based threshold (guarantees correct land %)
-      const wlEff=seaLevel;
-      // Detail noise at multiple scales — captures ridges, plateaus, erosion
-      const det=cylFbm(n,5,lat,4,2.0,0.5,theta,2,2)*.5+.5;            // small-scale texture
-      const det2=cylFbm(n2,12,lat,3,2.0,0.5,theta,5,5)*.5+.5;         // high-freq grain
-      const det3=cylFbm(n,2.5,lat,4,2.0,0.5,theta,8,8)*.5+.5;         // mid-freq mountain ridges
-      const det4=cylFbm(n2,1.2,lat,5,2.0,0.5,theta,9,9)*.5+.5;        // low-freq biome zones
-      const isW=combined<wlEff;
-      const pf=Math.abs(py/sz-.5)*2,pb=Math.max(0,(pf-(isIce?0.72:0.92))/.10);
-      // Strong relief: darker valleys, brighter peaks, with mid-freq ridges
-      const detMod=det*.35+det2*.25+det3*.40;
-      const relief=(detMod-.5)*0.85+1;  // stronger contrast for more visible relief
-      // Biome variation — large-scale color shift
-      const biome=(det4-.5)*0.25;
-      if(isW){
-        // Ocean/ice: strong visible variation for depth, currents, and shallow zones
-        const depth=Math.pow(Math.max(0,1-(wlEff-combined)/Math.max(wlEff,.01)*2.5),2);
-        // Shallow waters near coast are lighter; deep waters darker (wider coastal band)
-        const coastProximity=Math.max(0,1-(wlEff-combined)/0.15);
-        // Strong current pattern — uses multiple noise scales for streaks and swirls
-        const currents=(det2-.5)*0.55+(det3-.5)*0.45+(det-.5)*0.30;
-        // Deep ocean much darker than surface for strong contrast
-        const deepColor=[Math.max(0,p.o[0]*0.4),Math.max(0,p.o[1]*0.45),Math.max(0,p.o[2]*0.55)];
-        // Shallow/coastal zones much lighter (almost sky blue reflection)
-        const shallowColor=[Math.min(255,p.o[0]*1.35+40),Math.min(255,p.o[1]*1.35+50),Math.min(255,p.o[2]*1.25+30)];
-        // Mix deep-to-surface based on depth, then add shallow overlay near coasts
-        let oc=mix(deepColor,p.o,Math.min(1,depth*1.8));
-        if(coastProximity>0){
-          oc=mix(oc,shallowColor,Math.min(1,coastProximity*0.9));
-        }
-        // Apply current variation as a strong brightness factor
-        const oceanRelief=1+currents*0.65;
-        r=clamp(oc[0]*oceanRelief);
-        g=clamp(oc[1]*oceanRelief);
-        b=clamp(oc[2]*oceanRelief);
-        // For Glaciale: add icy white streaks where mid-noise is high (floating ice)
-        if(isIce&&det3>0.62){
-          const iceAmt=Math.min(1,(det3-0.62)/0.20);
-          r=clamp(r*(1-iceAmt*0.7)+240*iceAmt*0.9);
-          g=clamp(g*(1-iceAmt*0.7)+248*iceAmt*0.9);
-          b=clamp(b*(1-iceAmt*0.7)+252*iceAmt*0.9);
-        }
-      }else{
-        const h=Math.max(0,(combined-wlEff)/Math.max(1-wlEff,.01));
-        // Choose base color by elevation tier
-        let bc;
-        if(planet.type==="Volcanique"){
-          // Volcanic terrain — use INDEPENDENT elevation noise (water-based h is compressed here)
-          // Main lava flow noise — large rivers
-          const lavaFlow=cylFbm(n,2.2,lat,4,2.0,0.5,theta,7,7);
-          // Detailed fissures — narrow cracks
-          const fissures=cylFbm(n2,4.5,lat,5,2.1,0.5,theta,17,17);
-          // Crater pattern — sparse circular features
-          const craterNoise=cylFbm(n,1.3,lat,3,2.0,0.5,theta,29,29);
-          // Subtle rock variation
-          const rockVar=cylFbm(n2,3.0,lat,4,2.0,0.5,theta,41,41);
-          // INDEPENDENT volcanic elevation — decouples terrain tiers from water threshold
-          const volcElev=cylFbm(n,1.7,lat,4,2.0,0.5,theta,53,53);
-          // Map fbm range [-0.5, +0.5] to [0, 1] for clean tier comparisons
-          const volcH=Math.max(0,Math.min(1,volcElev+0.5));
-
-          // Use absolute noise values so distribution stays consistent across planets.
-          // fbm output here is roughly [-0.5, 0.5]. Use small offset thresholds that GUARANTEE coverage.
-
-          if(volcH<.32){
-            // VALLEYS: lava streams + dark cooled rock
-            const lavaIntensity=Math.min(1,(0.32-volcH)/0.32);
-            if(lavaFlow>0){
-              // Lava channels — graded brightness
-              const lm=Math.min(1,lavaFlow*2.0);
-              const baseLava=mix(p.l2,p.lava,lm);
-              bc=mix([p.l[0]*0.65,p.l[1]*0.65,p.l[2]*0.65],baseLava,lavaIntensity);
-              // White-hot cores at brightest spots
-              if(lavaFlow>0.25){
-                const hm=Math.min(1,(lavaFlow-0.25)/0.18);
-                bc=mix(bc,p.hot||[255,220,140],hm*lavaIntensity*0.8);
-              }
-            }else{
-              // Dark cooled rock in negative-noise valleys
-              const dv=0.55+rockVar*0.25;
-              bc=[p.l[0]*dv,p.l[1]*dv,p.l[2]*dv];
-            }
-          }else if(volcH<.65){
-            // MID: basalt rock with abundant hot fissures
-            const dv=0.80+rockVar*0.25;
-            bc=[p.l[0]*dv,p.l[1]*dv,p.l[2]*dv];
-            if(fissures>0.18){
-              const fm=Math.pow(Math.min(1,(fissures-0.18)/0.22),1.5);
-              bc=mix(bc,p.lava,fm*0.75);
-              if(fissures>0.38){
-                const hm=Math.min(1,(fissures-0.38)/0.12);
-                bc=mix(bc,p.hot||p.lava,hm*0.5);
-              }
-            }
-          }else{
-            // HIGH: cooled volcanic peaks with mineral deposits
-            const tier=Math.min(1,(volcH-0.65)/0.35);
-            bc=mix(p.l2,p.m||[140,55,15],tier);
-            const dv=0.85+rockVar*0.20;
-            bc=[bc[0]*dv,bc[1]*dv,bc[2]*dv];
-            // Even high peaks have rare lava vents
-            if(fissures>0.42){
-              const fm=Math.min(1,(fissures-0.42)/0.10);
-              bc=mix(bc,p.lava,fm*0.5);
-            }
-          }
-
-          // VOLCANIC CRATERS: scattered active calderas with bright lava lakes
-          // Wider threshold band so they're visible on every planet
-          const cn=craterNoise;
-          if(cn>.32&&cn<.50){
-            const rim=Math.abs(cn-0.41)/0.09; // 0 at center, 1 at edges
-            if(rim<0.30){
-              // Hot core
-              bc=mix(bc,p.hot||p.lava,0.85);
-            }else if(rim<0.75){
-              // Lava lake
-              bc=mix(bc,p.lava,0.80);
-            }else{
-              // Scorched rim
-              bc=[bc[0]*0.4,bc[1]*0.4,bc[2]*0.4];
-            }
-          }
-
-          // Clamp final
-          bc=[Math.min(255,Math.max(0,Math.round(bc[0]))),Math.min(255,Math.max(0,Math.round(bc[1]))),Math.min(255,Math.max(0,Math.round(bc[2])))];
-        }else if(planet.type==="Désertique"){
-          // Desert: dune patterns, canyons, mesas, and salt flats for rich variety
-          // Use multiple noise scales to simulate wind-sculpted terrain
-          const duneNoise=cylFbm(n,4.5,lat,5,2.1,0.5,theta,3,3);     // dune ridges
-          const canyonNoise=cylFbm(n2,2.8,lat,4,2.0,0.55,theta,11,11); // canyons/mesas
-          const flatNoise=cylFbm(n,1.5,lat,3,2.0,0.5,theta,21,21);    // salt flats/plateaus
-          // Define extra colors for richer variation
-          const darkDune=[Math.max(0,p.l[0]*0.55),Math.max(0,p.l[1]*0.55),Math.max(0,p.l[2]*0.55)];
-          const lightDune=p.l2||p.l;
-          const saltFlat=[Math.min(255,p.s[0]*0.95+25),Math.min(255,p.s[1]*0.95+20),Math.min(255,p.s[2]*0.92+15)];
-          const canyonRed=[Math.min(255,p.l[0]*1.1+30),Math.max(0,p.l[1]*0.75),Math.max(0,p.l[2]*0.55)];
-          if(h>0.80){
-            // High mesas/peaks: brighter with canyon red tones
-            const mm=Math.min(1,(h-0.80)/0.15);
-            bc=mix(lightDune,mix(canyonRed,p.s,0.3),mm);
-          }else if(canyonNoise>0.22&&h>0.15){
-            // Canyon walls: reddish stratified rock
-            const cm=Math.min(1,(canyonNoise-0.22)/0.15);
-            bc=mix(p.l,canyonRed,cm*0.7);
-          }else if(flatNoise<-0.25&&h<0.35){
-            // Salt flats / dry lake beds: very light, almost white patches
-            const sm=Math.min(1,(-flatNoise-0.25)/0.15);
-            bc=mix(p.l2||p.l,saltFlat,sm*0.85);
-          }else if(h>0.45){
-            // Mid-upper dunes with ridge detail
-            const dm=(duneNoise-0.5)*0.8+0.5;
-            bc=mix(p.l,lightDune,Math.min(1,dm*0.9+(h-0.45)/0.35));
-          }else if(h>0.15){
-            // Mid-lower: dune fields with strong variation
-            const dm=(duneNoise-0.5)*0.7+0.5;
-            bc=mix(darkDune,p.l,0.5+dm*0.5);
-          }else{
-            // Low areas: darker sand / oases
-            bc=mix(darkDune,p.beach||p.l,0.4+h*2);
-          }
-        }else if(h>.82){
-          // High peaks / snow caps
-          bc=mix(p.l2||p.l,p.s,Math.min(1,(h-.82)/.13));
-        }else if(h>.55){
-          // Mountain zone — strong contrast between l and l2
-          const mc=mix(p.l,p.l2||p.l,(h-.55)/.27);
-          bc=mc;
-        }else if(h>.28){
-          // Mid-elevation plains — lightly mix to l2 based on biome
-          const mc=mix(p.l,p.l2||p.l,0.35+biome*0.4);
-          bc=mc;
-        }else if(h>.06){
-          // Low plains / grassland
-          bc=mix(p.beach||p.l,p.l,0.45);
-        }else{
-          // Coast / beach
-          bc=p.beach||p.l;
-        }
-        // Apply relief modulation with additional biome-based hue shift
-        const biomeShift=biome*18;  // subtle color temperature shift per region
-        r=clamp(bc[0]*relief+biomeShift);
-        g=clamp(bc[1]*relief+biomeShift*.5);
-        b=clamp(bc[2]*relief-biomeShift*.5);
-      }
-      if(pb>0&&planet.type!=="Volcanique"){const ic=mix([r,g,b],p.s,Math.min(pb*0.8,0.85));r=ic[0];g=ic[1];b=ic[2];}
-    }
-    const idx=(py*sz+px)*4;d[idx]=clamp(r);d[idx+1]=clamp(g);d[idx+2]=clamp(b);d[idx+3]=255;
-  }}
-  ctx.putImageData(img,0,0);return cv;
-}
-function genCloudTexture(planet,sz=512){
-  const cv=document.createElement("canvas");cv.width=sz;cv.height=sz;
-  const ctx=cv.getContext("2d"),img=ctx.createImageData(sz,sz),d=img.data;
-  const n=noise2d(planet.seed+55555),n2=noise2d(planet.seed+66666);
-  for(let py=0;py<sz;py++){for(let px=0;px<sz;px++){
-    const u=px/sz*3.5,v=py/sz*2;
-    const c1=fbm(n,u,v,6,2.2,0.55),c2=fbm(n2,u*1.5+2,v*1.5+2,4,2.0,0.5);
-    const cloud=c1*.7+c2*.3,thresh=1-planet.clouds;
-    const alpha=Math.max(0,Math.min(1,(cloud-thresh)/.15));
-    const poleFade=Math.pow(Math.sin(Math.abs(py/sz-.5)*Math.PI*1.8),.3);
-    const idx=(py*sz+px)*4;d[idx]=255;d[idx+1]=255;d[idx+2]=255;d[idx+3]=Math.round(alpha*poleFade*230);
-  }}
-  ctx.putImageData(img,0,0);return cv;
 }
 function genRingTexture(planet){
   const cv=document.createElement("canvas");cv.width=128;cv.height=1;
@@ -8999,77 +8677,8 @@ function drawZone3D(ctx,type,x,y,s){
   }
 }
 
-function genContinentOverlayTexture(planet,continents,sz){
-  sz=sz||1024;
-  var cv=document.createElement("canvas");cv.width=sz;cv.height=sz;
-  var ctx=cv.getContext("2d");
-  if(!continents||!continents.length)return cv;
-  continents.forEach(function(cont){
-    var hex=cont.color;
-    var cr=parseInt(hex.slice(1,3),16),cg=parseInt(hex.slice(3,5),16),cb=parseInt(hex.slice(5,7),16);
-    // ── NEW PATH: cells-based rendering (physical landmass) ──
-    // SIMPLIFIED: no outline drawing to avoid sinusoidal/pole artifacts.
-    // Clicks are handled via invisible 3D hit meshes in Planet3D (not based on texture).
-    // Visuals: just a soft central glow and label at the continent\'s centroid.
-    if(cont.cells&&cont.cells.length>0&&cont.gw&&cont.gh){
-      // Project 3D centroid to 2D texture coords
-      var labelPhi=Math.acos(Math.max(-1,Math.min(1,cont.cy)));
-      var labelTheta=Math.atan2(cont.cz,cont.cx);
-      var lu=labelTheta/(Math.PI*2);if(lu<0)lu+=1;
-      var lx=lu*sz;
-      var ly=(labelPhi/Math.PI)*sz;
-      // Soft central glow — marks the continent\'s "capital" area without drawing any outline
-      ctx.save();
-      // Very subtle center marker — just a tiny dark dot + tiny bright spot
-      // so labels have an anchor point but no visible "island" on the planet surface.
-      ctx.save();
-      ctx.fillStyle="rgba(0,0,0,0.35)";
-      ctx.beginPath();ctx.arc(lx,ly,sz*0.005,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="rgba(255,255,255,0.55)";
-      ctx.beginPath();ctx.arc(lx,ly,sz*0.003,0,Math.PI*2);ctx.fill();
-      ctx.restore();
-      // Also draw at seam offsets
-      [sz,-sz].forEach(function(ox){
-        ctx.save();
-        ctx.fillStyle="rgba(0,0,0,0.35)";
-        ctx.beginPath();ctx.arc(lx+ox,ly,sz*0.005,0,Math.PI*2);ctx.fill();
-        ctx.restore();
-      });
-      ctx.restore();
-      // Label is now rendered as an HTML overlay (see Planet3D render), not on the texture.
-      return; // done for this continent
-    }
-    // ── LEGACY PATH: gas giants / planets without detectable landmasses ──
-    // SIMPLIFIED to match the new landmass-based style: just a soft glow + label at the continent center.
-    // Click handling is via invisible 3D hit meshes regardless of visuals.
-    var cPhi=Math.acos(Math.max(-1,Math.min(1,cont.cy)));
-    var cTheta=Math.atan2(cont.cz,cont.cx);
-    var lu=cTheta/(Math.PI*2);if(lu<0)lu+=1;
-    var lx=lu*sz;
-    var ly=(cPhi/Math.PI)*sz;
-    // Soft central glow
-    ctx.save();
-    ctx.save();
-    ctx.fillStyle="rgba(0,0,0,0.35)";
-    ctx.beginPath();ctx.arc(lx,ly,sz*0.005,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,0.55)";
-    ctx.beginPath();ctx.arc(lx,ly,sz*0.003,0,Math.PI*2);ctx.fill();
-    ctx.restore();
-    [sz,-sz].forEach(function(ox){
-      ctx.save();
-      ctx.fillStyle="rgba(0,0,0,0.35)";
-      ctx.beginPath();ctx.arc(lx+ox,ly,sz*0.005,0,Math.PI*2);ctx.fill();
-      ctx.restore();
-    });
-    ctx.restore();
-    // Labels are rendered as HTML overlay buttons in Planet3D, not on the texture.
-  });
-  return cv;
-}
-
 function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,onBuildingClick,buildings,queue,onFinalizeQueue,onContinentClick}){
   const mountRef=useRef(),stateRef=useRef({}),dragRef=useRef({on:false,x:0,y:0,theta:0,phi:Math.PI/2,vTheta:0,vPhi:0,dist:2.85,moved:false});
-  const texRef=useRef(null),cloudTexRef=useRef(null);
   const queueRef=useRef(queue),zonesRef=useRef(zones),buildingsRef=useRef(buildings);
   const[contLabelPositions,setContLabelPositions]=useState([]);
   const contLabelPosRef=useRef([]);
@@ -9087,31 +8696,11 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
     renderer.setClearColor(0x000005,1);
     div.appendChild(renderer.domElement);
     const scene=new T.Scene();
-    const CAM_START=6.5,CAM_END=2.85,INTRO_DUR=2.2;
+    const CAM_START=4.2,CAM_END=3.0,INTRO_DUR=850;
     let introT=0,introDone=false;
     const cam=new T.PerspectiveCamera(42,W/H,0.1,200);cam.position.z=CAM_START;
     // ===== IMMERSIVE BACKGROUND =====
-    // Nebula background — boosted brightness to be clearly visible
-    const nebCv=genNebulaTexture(planet.seed+9999,1024);
-    // Brighten the nebula canvas so dark themes are still visible
-    const nCtx=nebCv.getContext("2d");
-    const nImg=nCtx.getImageData(0,0,nebCv.width,nebCv.height);
-    const nD=nImg.data;
-    for(let i=0;i<nD.length;i+=4){
-      // Boost brightness
-      nD[i]=Math.min(255,nD[i]*1.6+20);
-      nD[i+1]=Math.min(255,nD[i+1]*1.6+20);
-      nD[i+2]=Math.min(255,nD[i+2]*1.6+20);
-      // Keep alpha but boost if any color is present
-      if(nD[i]+nD[i+1]+nD[i+2]>60)nD[i+3]=Math.min(255,nD[i+3]*2);
-    }
-    nCtx.putImageData(nImg,0,0);
-    // Nebula is now equirectangular and cyclical by construction — no seam blend needed.
-    const nebTex=new T.CanvasTexture(nebCv);
-    nebTex.wrapS=T.RepeatWrapping; // ensure horizontal wrap
-    nebTex.needsUpdate=true;
-    const nebMesh=new T.Mesh(new T.SphereGeometry(25,64,32),new T.MeshBasicMaterial({map:nebTex,side:T.BackSide,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending}));
-    scene.add(nebMesh);
+    const hubSky=galaxySky(T,scene,[],planet.seed,1,80);
     // Twinkling star layers — more variety and life than before
     const starLayers=[];
     [[3500,12,18,.06,0.95,0xffffff,2.4],[2000,10,16,.09,0.8,0xddeeff,1.7],[1000,9,14,.12,0.6,0xaaccff,1.1],[500,8,13,.16,0.5,0xffeecc,0.8]].forEach(([cnt,mn,mx,sz,op,col,freq])=>{
@@ -9145,8 +8734,9 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
     sunG.addColorStop(1,"rgba(255,100,20,0)");
     sunC.fillStyle=sunG;sunC.fillRect(0,0,256,256);
     const sunSprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(sunCv),transparent:true,blending:T.AdditiveBlending,depthTest:true,depthWrite:false}));
-    const sunDist=7,sunAngle=(planet.i||0)*0.12+2;
-    sunSprite.position.set(Math.cos(sunAngle)*sunDist,1.5,Math.sin(sunAngle)*sunDist);
+    const opening=hubView(continents,planet.tilt);
+    const lightDir=opening.light;
+    sunSprite.position.copy(lightDir).multiplyScalar(7);
     sunSprite.scale.set(3.5,3.5,1);
     scene.add(sunSprite);
     // Distant sister planets — use colored disks (not additive) so they show their real color
@@ -9214,33 +8804,10 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
     };
     let nextPlanetCometAt=2+Math.random()*3;
     // ===== END IMMERSIVE BACKGROUND =====
-    texRef.current=genSurfaceTexture(planet,1024);
-    var _b=texRef.current,_f=document.createElement("canvas");_f.width=_b.width;_f.height=_b.height;
-    var _fc=_f.getContext("2d");_fc.drawImage(_b,0,0);
-    if(isMyPlanet&&continents&&continents.length){_fc.drawImage(genContinentOverlayTexture(planet,continents,_b.width),0,0);}
-    const surfTex=new T.CanvasTexture(_f);
-    surfTex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    const mesh=new T.Mesh(new T.SphereGeometry(1,96,96),new T.MeshPhongMaterial({
-      map:surfTex,bumpMap:surfTex,bumpScale:0.028,
-      specular:planet.water>15?new T.Color(.06,.16,.30):new T.Color(.02,.02,.02),
-      shininess:planet.water>15?45:4,
-    }));
-    mesh.rotation.z=planet.tilt*Math.PI/180;
+    const field=planet.type==="Gazeuse"?null:continentField(planet);
+    const globe=hubGlobe(planet,field,hubSky.atlas,lightDir);
+    const mesh=globe.mesh;
     scene.add(mesh);
-    let cloudMesh=null;
-    if(planet.clouds>0.05){
-      if(!cloudTexRef.current)cloudTexRef.current=genCloudTexture(planet,512);
-      const cTex=new T.CanvasTexture(cloudTexRef.current);
-      cloudMesh=new T.Mesh(new T.SphereGeometry(1.012,64,64),new T.MeshPhongMaterial({map:cTex,transparent:true,depthWrite:false,opacity:1,alphaMap:cTex}));
-      cloudMesh.rotation.z=planet.tilt*Math.PI/180;
-      scene.add(cloudMesh);
-    }
-    const atmosColors={Dense:new T.Color(.28,.52,1),Légère:new T.Color(.35,.6,1),Toxique:new T.Color(.55,.85,.2),Respirable:new T.Color(.25,.55,1),Tempétueuse:new T.Color(.6,.45,.85),Aucune:null};
-    const ac=atmosColors[planet.atmos];
-    if(ac){
-      scene.add(new T.Mesh(new T.SphereGeometry(1.055,48,48),new T.MeshPhongMaterial({color:ac,transparent:true,opacity:.07,depthWrite:false})));
-      scene.add(new T.Mesh(new T.SphereGeometry(1.14,48,48),new T.MeshPhongMaterial({color:ac,transparent:true,opacity:.12,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false})));
-    }
     if(planet.hasRings&&planet.ringsUnlocked){
       const rTex=new T.CanvasTexture(genRingTexture(planet,512));
       const rGeo=new T.RingGeometry(1.4,2.8,128,4);
@@ -9448,31 +9015,28 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
       }});
     }
     // Directional sunlight — positioned to match the visible sun sprite so lighting is consistent.
-    // The sun sprite sits at (cos(sunAngle)*sunDist, 1.5, sin(sunAngle)*sunDist) — use same direction.
     const sun=new T.DirectionalLight(0xfff5e0,2.0);
-    sun.position.set(Math.cos(sunAngle)*sunDist,1.5,Math.sin(sunAngle)*sunDist);
+    sun.position.copy(lightDir);
     scene.add(sun);
     // Backlight: opposite side gets a softer bluish fill so the dark half is still visible
     const back=new T.DirectionalLight(0x3a5a8a,.75);
-    back.position.set(-Math.cos(sunAngle)*sunDist,-1.5,-Math.sin(sunAngle)*sunDist);
+    back.position.copy(lightDir).negate();
     scene.add(back);
     // Overall ambient boost so space/starlight illuminates the unlit side
     scene.add(new T.AmbientLight(0x283850,1.2));
-    dragRef.current.theta=stateRef.current.theta||0;dragRef.current.phi=stateRef.current.phi||Math.PI/2;
+    dragRef.current.theta=opening.theta;dragRef.current.phi=opening.phi;
     if(!dragRef.current.dist||dragRef.current.dist<0.1)dragRef.current.dist=CAM_START;
     let t=stateRef.current.t||0,af;
+    const introStart=performance.now();
     const easeOut=x=>1-Math.pow(1-x,3);
     const loop=()=>{
       af=requestAnimationFrame(loop);t+=.004;
       if(!introDone){
-        introT+=.016/INTRO_DUR;
+        introT=(performance.now()-introStart)/INTRO_DUR;
         if(introT>=1){introT=1;introDone=true;}
         dragRef.current.dist=CAM_START+(CAM_END-CAM_START)*easeOut(introT);
       }
       // ===== BACKGROUND ANIMATIONS =====
-      // Nebula slow rotation
-      nebMesh.rotation.y=t*.006;
-      nebMesh.rotation.x=t*.003;
       // Twinkle stars at different frequencies
       starLayers.forEach(l=>{l.mat.opacity=l.baseOp*(0.8+0.2*Math.sin(t*l.freq+l.phase));});
       bsMat.opacity=0.7+0.25*Math.sin(t*1.8);
@@ -9526,7 +9090,8 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
       cam.lookAt(0,0,0);
       // Planet is fixed — no rotation so continent click coords are 100% stable
       mesh.rotation.y=0;
-      if(cloudMesh){cloudMesh.rotation.y=t*.02;}
+      hubSky.update(cam,[]);globe.update(performance.now()*.001);
+      cam.updateMatrixWorld();mesh.updateMatrixWorld();
       moonMeshes.forEach(({mesh:m,dist,angle,speed,tilt})=>{const a=angle+t*speed;m.position.set(Math.cos(a)*dist,tilt,Math.sin(a)*dist);});
       buildingAnims.forEach(({update})=>update(t));
       // Project each continent's 3D centroid to screen coordinates for HTML overlay buttons.
@@ -9543,18 +9108,19 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
           // not +X. So we must flip X and Z of the centroid (which was computed using the
           // texture-painting convention) to match the actual 3D position on the rendered sphere.
           const nx=-cont.cx/cLen,ny=cont.cy/cLen,nz=cont.cz/cLen;
-          _v.set(nx*1.05,ny*1.05,nz*1.05);
+          _v.set(nx*1.012,ny*1.012,nz*1.012);
           _v.applyMatrix4(mesh.matrixWorld);
           const worldPointDir=new T.Vector3(nx,ny,nz).transformDirection(mesh.matrixWorld);
           const camToPoint=new T.Vector3().subVectors(_v,cam.position).normalize();
           const facing=worldPointDir.dot(camToPoint);
-          const visible=facing<0.1;
+          const visible=facing<.02;
           _v.project(cam);
           const sx=(_v.x*0.5+0.5)*W3;
           const sy=(-_v.y*0.5+0.5)*H3;
           newPositions.push({id:cont.id,name:cont.name,color:cont.color,x:sx,y:sy,visible:visible&&_v.z<1});
         });
         // Only update state if positions changed meaningfully (avoid re-render spam)
+        arrangeLabels(newPositions,W3,H3);
         const prev=contLabelPosRef.current;
         let changed=prev.length!==newPositions.length;
         if(!changed){
@@ -9681,6 +9247,7 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
     }
     const oD=e=>{
       const dr=dragRef.current;
+      introDone=true;
       eventPointers(e).forEach(p=>pointers.set(p.id,{x:p.x,y:p.y}));
       dr.on=true;dr.moved=false;dr.vx=0;dr.vy=0;
       // Keep dr.x/dr.y for click-start reference (first pointer)
@@ -9788,18 +9355,18 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
     window.addEventListener("mousemove",oM);
     window.addEventListener("mouseup",oU);
     // Desktop mousewheel zoom
-    const onWheel=e=>{const dr=dragRef.current;dr.dist=Math.max(1.5,Math.min(8,dr.dist+e.deltaY*.003));e.preventDefault();};
+    const onWheel=e=>{introDone=true;const dr=dragRef.current;dr.dist=Math.max(1.5,Math.min(8,dr.dist+e.deltaY*.003));e.preventDefault();};
     renderer.domElement.addEventListener("wheel",onWheel,{passive:false});
     renderer.domElement.style.touchAction="none";
     const ro2=new ResizeObserver(()=>{const W2=div.clientWidth,H2=div.clientHeight;if(!W2||!H2)return;renderer.setSize(W2,H2);cam.aspect=W2/H2;cam.updateProjectionMatrix();});
     ro2.observe(div);
     window.addEventListener("orientationchange",()=>setTimeout(()=>{const W2=div.clientWidth,H2=div.clientHeight;if(!W2||!H2)return;renderer.setSize(W2,H2);cam.aspect=W2/H2;cam.updateProjectionMatrix();},150));
-    return()=>{cancelAnimationFrame(af);ro2.disconnect();renderer.domElement.removeEventListener("mousedown",oD);renderer.domElement.removeEventListener("touchstart",oD);renderer.domElement.removeEventListener("mousemove",oM);renderer.domElement.removeEventListener("touchmove",oM);renderer.domElement.removeEventListener("mouseup",oU);renderer.domElement.removeEventListener("touchend",oU);renderer.domElement.removeEventListener("wheel",onWheel);window.removeEventListener("mousemove",oM);window.removeEventListener("mouseup",oU);try{renderer.forceContextLoss&&renderer.forceContextLoss();}catch(e){}renderer.dispose();while(div.firstChild)div.removeChild(div.firstChild);};
+    return()=>{cancelAnimationFrame(af);ro2.disconnect();renderer.domElement.removeEventListener("mousedown",oD);renderer.domElement.removeEventListener("touchstart",oD);renderer.domElement.removeEventListener("mousemove",oM);renderer.domElement.removeEventListener("touchmove",oM);renderer.domElement.removeEventListener("mouseup",oU);renderer.domElement.removeEventListener("touchend",oU);renderer.domElement.removeEventListener("wheel",onWheel);window.removeEventListener("mousemove",oM);window.removeEventListener("mouseup",oU);globe.dispose();hubSky.dispose();try{renderer.forceContextLoss&&renderer.forceContextLoss();}catch(e){}renderer.dispose();while(div.firstChild)div.removeChild(div.firstChild);};
   },[planet,isMyPlanet]); // stable deps - zones/buildings via refs
   return <div style={{width:"100%",height:"100%",position:"relative"}}>
     <div ref={mountRef} style={{width:"100%",height:"100%",cursor:"grab"}}/>
     {onContinentClick&&contLabelPositions.map(p=>{
-      const col=p.color||"#88bbdd";
+      const col=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:"#90e6ff";
       return(
         <button
           key={p.id}
@@ -9815,8 +9382,9 @@ function Planet3D({planet,allPlanets,zones,continents,onZoneClick,isMyPlanet,fs,
             background:"transparent",
             border:"none",
             cursor:"pointer",
+            visibility:p.visible?"visible":"hidden",
             pointerEvents:p.visible?"auto":"none",
-            opacity:p.visible?1:0.25,
+            opacity:p.visible?1:0,
             whiteSpace:"nowrap",
             transition:"opacity 0.3s ease",
             zIndex:20,
@@ -11310,7 +10878,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
   const zones=state&&state.zones||[];
   const hab=habOf(planet);
   const[c1]=gc(planet.type);
-  const conts=state&&state.continents?state.continents:(planet?generateContinents(planet):[]);
+  const conts=useMemo(()=>state?.continents||(planet?generateContinents(planet):[]),[state?.continents,planet]);
   const q=state&&state.queue;
   const qActive=!!q;
   const qRemain=q?Math.max(0,q.finishAt-now):0;
@@ -11394,7 +10962,7 @@ function Viewer3D({planet,allPlanets,onClose,isPlayer,owner,state,onStateChange,
   const bodySt={flex:1,display:"flex",overflow:"hidden",minHeight:0};
   const globeSt={flex:focusMode?"1 1 100%":"0 0 58%",position:"relative",overflow:"hidden"};
   // Right panel: padded with safe-area-right so content (tabs, info, actions) is not hidden by Dynamic Island
-  const panelSt={flex:"0 0 42%",borderLeft:"1px solid #1a4060",overflow:"hidden",display:"flex",flexDirection:"column",display:focusMode?"none":"flex",background:"linear-gradient(180deg,rgba(6,12,26,0.95),rgba(3,8,18,0.98))",paddingRight:safeR};
+  const panelSt={flex:"0 0 42%",borderLeft:"1px solid #1a4060",overflow:"hidden",flexDirection:"column",display:focusMode?"none":"flex",background:"linear-gradient(180deg,rgba(6,12,26,0.95),rgba(3,8,18,0.98))",paddingRight:safeR};
   const scrollSt={height:"100%",overflowY:"scroll",overflowX:"hidden",display:"flex",flexDirection:"column",gap:0};
   const tabRowSt={display:"flex",gap:0,background:"rgba(4,10,22,0.95)",flexShrink:0,borderBottom:"1px solid #1a4060"};
   const noLoadSt={display:"flex",alignItems:"center",justifyContent:"center",height:"100%",color:"#2a4a70",fontFamily:"monospace",fontSize:11,letterSpacing:2};
